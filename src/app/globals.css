@@ -151,6 +151,15 @@
   /* Thẻ nổi lên xuống nhẹ khi rê chuột, dùng cho danh sách cuộc thi. */
   --animate-card-float: card-float 1.8s ease-in-out infinite;
 
+  --animate-race-pop: race-pop 0.35s ease-out;
+
+  @keyframes race-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+
   @keyframes card-float {
     0%,
     100% {
