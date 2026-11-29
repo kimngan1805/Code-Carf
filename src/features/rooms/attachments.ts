@@ -7,6 +7,7 @@ import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { getStorage } from "@/lib/storage";
 import { addRoomUploadToLibrary } from "@/features/library/service";
+import { isPresentedTo } from "@/features/classrooms/present/access";
 import { canAccessRoom } from "./access";
 import {
   MAX_ATTACHMENTS_PER_ROOM,
@@ -222,7 +223,9 @@ export async function readRoomAttachment(roomId: string, attachmentId: string) {
       ? room.published &&
         room.path.published &&
         room.path.deletedAt == null &&
-        (await canAccessRoom(user.id, roomId))
+        ((await canAccessRoom(user.id, roomId)) ||
+          // Giảng viên đang chiếu bài này trong lớp thì xem được dù chưa mở khóa.
+          (await isPresentedTo(user.id, roomId)))
       : room.path.deletedAt == null &&
         (user.role.name === RoleName.ADMIN || room.path.creatorId === user.id);
   if (!allowed) throw ATTACHMENT_NOT_FOUND();

@@ -28,6 +28,12 @@ import {
   startRace,
   stopRace,
 } from "./race/service";
+import { isPresentedTo } from "./present/access";
+import {
+  getPresentation,
+  presentLesson,
+  stopPresenting,
+} from "./present/service";
 import * as service from "./service";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
@@ -390,6 +396,76 @@ describe.skipIf(!hasDatabase)("classrooms (PostgreSQL integration)", () => {
     await stopRace(classId);
     expect((await live.getLiveState(classId))!.race).toBeNull();
     await live.endSession(classId);
+  });
+
+  it("presents the path's lessons to members only, in step, without answers", async () => {
+    const [first, hidden] = await db.room.findMany({
+      where: { pathId },
+      orderBy: { position: "asc" },
+    });
+    await db.room.update({
+      where: { id: first.id },
+      data: {
+        content: "## Một\nA\n## Hai\nB",
+        exercises: {
+          create: {
+            title: "Quiz",
+            prompt: "Chọn",
+            kind: "QUIZ",
+            quizQuestions: {
+              create: {
+                position: 0,
+                prompt: "2+2",
+                options: ["3", "4"],
+                answer: 1,
+                explanation: "bí mật",
+              },
+            },
+          },
+        },
+      },
+    });
+    await db.room.update({
+      where: { id: hidden.id },
+      data: { published: false },
+    });
+    as("teacher");
+    await expect(presentLesson(classId, first.id, 0)).rejects.toThrow(
+      "kết thúc",
+    );
+    await live.startSession(classId, { title: "Chiếu bài" });
+    await expect(presentLesson(classId, hidden.id, 0)).rejects.toThrow(
+      "không thuộc lộ trình",
+    );
+    await presentLesson(classId, first.id, 99);
+    as("an");
+    expect((await live.getLiveState(classId))!.present).toEqual({
+      roomId: first.id,
+      step: 3,
+    });
+    const shown = await getPresentation(classId);
+    expect(shown!.slides.map((slide) => slide.title)).toEqual([
+      first.title,
+      "Một",
+      "Hai",
+      "Quiz",
+    ]);
+    expect(JSON.stringify(shown)).not.toMatch(/bí mật|"answer"/);
+    expect(await isPresentedTo(id.an, first.id)).toBe(true);
+    expect(await isPresentedTo(id.binh, first.id)).toBe(false);
+    await expect(presentLesson(classId, first.id, 0)).rejects.toThrow();
+    as("binh");
+    await expect(getPresentation(classId)).rejects.toThrow("Không tìm thấy");
+    as("other");
+    await expect(presentLesson(classId, first.id, 0)).rejects.toThrow(
+      "Không tìm thấy",
+    );
+    as("teacher");
+    await stopPresenting(classId);
+    expect((await live.getLiveState(classId))!.present).toBeNull();
+    await presentLesson(classId, first.id, 1);
+    await live.endSession(classId);
+    expect(await isPresentedTo(id.an, first.id)).toBe(false);
   });
 
   it("lets two teachers' clicks start only one session", async () => {

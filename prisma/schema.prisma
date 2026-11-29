@@ -326,6 +326,7 @@ model Room {
   xpEvents            XpEvent[]
   exerciseReports     ExerciseReport[]
   attachments         RoomAttachment[]
+  presentedIn         ClassSession[]
 
   @@unique([pathId, position])
   @@index([pathId, published, position])
@@ -854,15 +855,20 @@ model ClassroomPost {
 
 /// Buổi học trực tiếp. Mỗi lớp chỉ có một buổi đang diễn ra (chỉ mục riêng trong migration).
 model ClassSession {
-  id          String            @id @default(cuid())
-  classroomId String
-  classroom   Classroom         @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  title       String
-  startedAt   DateTime          @default(now())
-  endedAt     DateTime?
-  attendances ClassAttendance[]
-  polls       ClassPoll[]
-  races       ClassRace[]
+  id            String            @id @default(cuid())
+  classroomId   String
+  classroom     Classroom         @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  title         String
+  startedAt     DateTime          @default(now())
+  endedAt       DateTime?
+  attendances   ClassAttendance[]
+  polls         ClassPoll[]
+  races         ClassRace[]
+  /// Bài học đang trình chiếu; null = không chiếu.
+  presentRoomId String?
+  presentRoom   Room?             @relation(fields: [presentRoomId], references: [id], onDelete: SetNull)
+  /// Slide đang chiếu, bắt đầu từ 0.
+  presentStep   Int               @default(0)
 
   @@index([classroomId, startedAt])
 }

@@ -119,7 +119,14 @@ function Tile({
   );
 }
 
-export function Stage({ room }: { room: Room }) {
+export function Stage({
+  room,
+  strip = false,
+}: {
+  room: Room;
+  /** Đang chiếu bài: hình mọi người thu thành một dải nhỏ. */
+  strip?: boolean;
+}) {
   const screenBox = useRef<HTMLDivElement>(null);
   const people = allPeople(room).sort(
     (a, b) =>
@@ -130,7 +137,18 @@ export function Stage({ room }: { room: Room }) {
   const me = room.localParticipant;
   return (
     <>
-      {sharing ? (
+      {strip ? (
+        <div className="flex gap-3 overflow-x-auto p-1">
+          {people.map((person) => (
+            <Tile
+              key={person.identity}
+              person={person}
+              self={person === me}
+              small
+            />
+          ))}
+        </div>
+      ) : sharing ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div
             ref={screenBox}
