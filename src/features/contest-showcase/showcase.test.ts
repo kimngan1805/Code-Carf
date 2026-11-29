@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/features/contests/visibility", () => ({
   VISIBLE_CONTESTS: null,
   isContestVisible: () => true,
+  isSampleShown: () => true,
 }));
 vi.mock("@/lib/db", () => ({
   db: { contest: { findMany: mocks.many, findFirst: mocks.first } },

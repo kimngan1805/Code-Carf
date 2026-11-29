@@ -19,7 +19,7 @@ import {
 } from "./repository";
 import {
   isContestVisible,
-  VISIBLE_CONTESTS,
+  isSampleShown,
 } from "@/features/contests/visibility";
 
 export function presentPublicContest(
@@ -70,11 +70,10 @@ export async function getShowcaseContests(
   const real = (await getPublicShowcase(now)).map(withProfile);
   // Mẫu đã được seed thành cuộc thi thật thì chỉ hiện bản thật để đăng ký được.
   const seeded = new Set(real.map((contest) => contest.slug));
-  // Đang ẩn bớt cuộc thi thì không trưng bày bản mẫu, kể cả bản mẫu của cuộc thi chưa xuất bản.
-  const samples =
-    VISIBLE_CONTESTS !== null
-      ? []
-      : sampleContests(now).filter((contest) => !seeded.has(contest.slug));
+  // Đang ẩn bớt cuộc thi thì chỉ trưng bày các bản mẫu được chọn.
+  const samples = sampleContests(now).filter(
+    (contest) => isSampleShown(contest.slug) && !seeded.has(contest.slug),
+  );
   return [...real, ...samples].sort(byPriority);
 }
 export async function getShowcaseContest(
@@ -87,8 +86,8 @@ export async function getShowcaseContest(
       withProfile(presentPublicContest(contest, now)),
       now,
     );
-  const sample = (VISIBLE_CONTESTS !== null ? [] : sampleContests(now)).find(
-    (item) => item.slug === slug,
+  const sample = sampleContests(now).find(
+    (item) => item.slug === slug && isSampleShown(slug),
   );
   if (sample) return sample;
   throw new AppError(404, "CONTEST_NOT_FOUND", "Không tìm thấy cuộc thi.");
