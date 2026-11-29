@@ -12,6 +12,7 @@ export const routeRoles: Record<string, RoleName[]> = {
   "/hv/profile": [RoleName.STUDENT],
   "/leaderboard": [RoleName.STUDENT],
   "/u": Object.values(RoleName),
+  "/hv/classes": [RoleName.STUDENT],
   "/hv/paths": [RoleName.STUDENT, RoleName.TEACHER, RoleName.ADMIN],
   "/hv/rooms": [RoleName.STUDENT, RoleName.TEACHER, RoleName.ADMIN],
   "/hv/exercises": [RoleName.STUDENT],

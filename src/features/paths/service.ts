@@ -1,3 +1,4 @@
+import { joinAutoClasses } from "@/features/classrooms/membership";
 import { RoleName } from "@prisma/client";
 import { getCurrentUser, requireRole } from "@/features/auth/service";
 import { AppError } from "@/lib/errors";
@@ -158,5 +159,7 @@ export async function registerForPath(slug: string) {
   const path = await findPublishedPath(slug, user.id);
   if (!path)
     throw new AppError(404, "PATH_NOT_FOUND", "Không tìm thấy lộ trình.");
-  return enrollInPath(user.id, path.id);
+  const enrollment = await enrollInPath(user.id, path.id);
+  await joinAutoClasses(user.id, path.id);
+  return enrollment;
 }

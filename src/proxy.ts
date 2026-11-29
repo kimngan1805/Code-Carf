@@ -27,6 +27,7 @@ export const config = {
     "/u/:path*",
     "/hv/paths/:path*",
     "/hv/rooms/:path*",
+    "/hv/classes/:path*",
     "/hv/exercises/:path*",
     "/hv/submissions/:path*",
     "/contests/:path*",

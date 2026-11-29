@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   CalendarClock,
+  School,
   CheckCheck,
   CheckCircle2,
   Loader2,
@@ -46,6 +47,9 @@ function NotificationTypeIcon({ type }: { type: NotificationKind }) {
   if (type === "CONTEST_UPCOMING") {
     return <CalendarClock className="size-4 shrink-0" aria-hidden />;
   }
+  if (type === "CLASSROOM") {
+    return <School className="size-4 shrink-0" aria-hidden />;
+  }
   if (type === "REPORT_RESOLVED") {
     return <CheckCircle2 className="size-4 shrink-0" aria-hidden />;
   }
@@ -59,6 +63,7 @@ const ICON_TONE_CLASS: Record<NotificationKind, string> = {
   REPORT_RESOLVED: "bg-success/15 text-success",
   CONTEST_STAGE_RESULT: "bg-accent/15 text-accent-strong",
   CONTEST_ANNOUNCEMENT: "bg-warning/15 text-warning",
+  CLASSROOM: "bg-secondary text-secondary-foreground",
 };
 
 export function NotificationBell() {

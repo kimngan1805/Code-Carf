@@ -42,6 +42,13 @@ The public server receives the learner's source code and the test data, and may 
 rate limited. Multiple-choice and fill-in-the-key questions are graded by the app itself and
 need none of this.
 
+### Classroom video meetings
+
+Live classes use LiveKit for camera, microphone, screen sharing and chat. Create a free project
+at cloud.livekit.io and set `LIVEKIT_URL` (starts with `wss://`), `LIVEKIT_API_KEY` and
+`LIVEKIT_API_SECRET` in Render. Without them a live class still has polls, hands and attendance,
+just no video. Locally: `livekit-server --dev` with `ws://localhost:7880`, `devkey`, `secret`.
+
 ## 3. Scheduled weekly badge job (GitHub Actions)
 
 `.github/workflows/weekly-top-badge.yml` runs every Monday at `00:15 Asia/Ho_Chi_Minh`

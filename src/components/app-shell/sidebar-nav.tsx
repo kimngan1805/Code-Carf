@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   BookOpen,
   Flag,
+  School,
   FolderOpen,
   History,
   House,
@@ -44,6 +45,12 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Lộ trình học",
         short: "Lộ trình",
         icon: BookOpen,
+      },
+      {
+        href: "/hv/classes",
+        label: "Lớp học",
+        short: "Lớp",
+        icon: School,
       },
       {
         href: "/hv/submissions",
@@ -94,6 +101,12 @@ export const teacherNavGroups: { title: string; items: NavItem[] }[] = [
         label: "Tổng quan",
         short: "Tổng quan",
         icon: LayoutDashboard,
+      },
+      {
+        href: "/gv/classes",
+        label: "Lớp học",
+        short: "Lớp",
+        icon: School,
       },
       {
         href: "/gv/reports",
