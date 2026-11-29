@@ -29,17 +29,27 @@ const clock = (ms: number) => {
 
 /** Cuộc đua che phần hình của phòng họp; tiếng nói vẫn chạy bên dưới. */
 export function RaceView({
-  classroomId,
+  url,
+  classroomId = "",
   teacher,
   onClose,
   onEnded,
+  closeLabel = "Về phòng học",
+  onAgain,
 }: {
-  classroomId: string;
+  /** Nơi hỏi trạng thái và gửi câu trả lời. */
+  url: string;
+  /** Chỉ có khi đua trong phòng học: phòng chờ và nút dừng của giảng viên. */
+  classroomId?: string;
   teacher: boolean;
   onClose: () => void;
   onEnded: () => Promise<void>;
+  closeLabel?: string;
+  /** Cuộc thi: đua lại ngay. */
+  onAgain?: () => Promise<void>;
 }) {
-  const { race, lost, offset, act } = useRace(classroomId);
+  const { race, lost, offset, act } = useRace(url);
+  const [again, setAgain] = useState(false);
   const { pending, error, run } = useContestAction();
   const [review, setReview] = useState(false);
   if (!race)
@@ -76,6 +86,21 @@ export function RaceView({
                   >
                     {review ? "Xem bục vinh danh" : "Chữa bài"}
                   </Button>
+                  {onAgain && (
+                    <Button
+                      type="button"
+                      disabled={again}
+                      onClick={async () => {
+                        setAgain(true);
+                        setReview(false);
+                        await onAgain();
+                        setAgain(false);
+                      }}
+                      className="rounded-full"
+                    >
+                      Đua lại
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="secondary"
@@ -83,7 +108,7 @@ export function RaceView({
                     className="rounded-full"
                   >
                     <X className="size-4" aria-hidden />
-                    Về phòng học
+                    {closeLabel}
                   </Button>
                 </>
               ) : (

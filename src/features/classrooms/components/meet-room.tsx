@@ -230,6 +230,7 @@ export function MeetRoom({
         </section>
         {inRace && (
           <RaceView
+            url={`/api/classes/${encodeURIComponent(classroomId)}/race`}
             classroomId={classroomId}
             teacher={teacher}
             onClose={() => setShownRace("")}
