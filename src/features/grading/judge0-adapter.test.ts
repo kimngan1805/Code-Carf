@@ -16,6 +16,7 @@ const request: GradeRequest = {
   memoryLimitKb: 131072,
 };
 
+const b64 = (text: string) => Buffer.from(text).toString("base64");
 const fetchMock = vi.fn();
 
 function judge0Responds(body: unknown, status = 200) {
@@ -31,6 +32,8 @@ describe("judge0GradingAdapter", () => {
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
+    // Bỏ qua thời gian nghỉ giữa các lần thử.
+    vi.stubGlobal("setTimeout", (run: () => void) => queueMicrotask(run));
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -40,12 +43,14 @@ describe("judge0GradingAdapter", () => {
     await judge0GradingAdapter.grade(request);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("http://judge0.test/submissions?wait=true");
+    expect(url).toBe(
+      "http://judge0.test/submissions?wait=true&base64_encoded=true",
+    );
     expect(JSON.parse(init.body as string)).toEqual({
-      source_code: "print(input())",
+      source_code: b64("print(input())"),
       language_id: 71,
-      stdin: "hi",
-      expected_output: "hi",
+      stdin: b64("hi"),
+      expected_output: b64("hi"),
       cpu_time_limit: 1.5,
       memory_limit: 131072,
     });
@@ -84,7 +89,7 @@ describe("judge0GradingAdapter", () => {
   it("includes compiler output and stderr in feedback", async () => {
     judge0Responds({
       status: { id: 6, description: "Compilation Error" },
-      compile_output: "SyntaxError: invalid syntax",
+      compile_output: b64("SyntaxError: invalid syntax"),
     });
     expect((await judge0GradingAdapter.grade(request)).feedback).toBe(
       "Compilation Error: SyntaxError: invalid syntax",
@@ -92,7 +97,7 @@ describe("judge0GradingAdapter", () => {
 
     judge0Responds({
       status: { id: 11, description: "Runtime Error (NZEC)" },
-      stderr: "ZeroDivisionError",
+      stderr: b64("ZeroDivisionError"),
     });
     expect((await judge0GradingAdapter.grade(request)).feedback).toBe(
       "Runtime Error (NZEC): ZeroDivisionError",
@@ -102,17 +107,62 @@ describe("judge0GradingAdapter", () => {
   it("truncates very long feedback", async () => {
     judge0Responds({
       status: { id: 11, description: "Runtime Error (NZEC)" },
-      stderr: "x".repeat(5000),
+      stderr: b64("x".repeat(5000)),
     });
     const { feedback } = await judge0GradingAdapter.grade(request);
     expect(feedback.length).toBeLessThanOrEqual(2001);
   });
 
-  it("returns ERROR when Judge0 answers with an HTTP error", async () => {
-    judge0Responds({}, 503);
+  it("retries a busy or unreachable Judge0 before giving up", async () => {
+    const ok = () =>
+      new Response(JSON.stringify({ status: { id: 3, description: "x" } }));
+    fetchMock
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(new Response("{}", { status: 429 }))
+      .mockResolvedValueOnce(ok());
+    expect((await judge0GradingAdapter.grade(request)).status).toBe("ACCEPTED");
+
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(
+      async () => new Response("{}", { status: 503 }),
+    );
     expect(await judge0GradingAdapter.grade(request)).toEqual({
       status: "ERROR",
       feedback: "Judge0 HTTP 503",
     });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not retry a request Judge0 rejects", async () => {
+    judge0Responds({}, 422);
+    expect((await judge0GradingAdapter.grade(request)).feedback).toBe(
+      "Judge0 HTTP 422",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("polls by token while the submission is still queued", async () => {
+    for (const id of [1, 2, 4])
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ token: "t1", status: { id, description: "x" } }),
+        ),
+      );
+    expect((await judge0GradingAdapter.grade(request)).status).toBe(
+      "WRONG_ANSWER",
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "http://judge0.test/submissions/t1?base64_encoded=true",
+    );
+  });
+
+  it("decodes non-ASCII compiler output", async () => {
+    judge0Responds({
+      status: { id: 6, description: "Compilation Error" },
+      compile_output: b64("lỗi ‘x’ tại dòng 1"),
+    });
+    expect((await judge0GradingAdapter.grade(request)).feedback).toContain(
+      "lỗi ‘x’ tại dòng 1",
+    );
   });
 });

@@ -30,6 +30,18 @@ once CI is green, and the container applies pending migrations on start.
 Free Render services sleep after about 15 minutes without traffic; the next visit takes
 30–60 seconds to wake. Open the site once before a demo.
 
+### Grading code submissions
+
+With `GRADER_ADAPTER=mock` code is never executed and every submission passes, so the admin
+cannot publish a contest that has coding exercises. To grade for real, set in Render:
+
+- `GRADER_ADAPTER` = `judge0`
+- `JUDGE0_URL` = your Judge0 server, or the free public one at `https://ce.judge0.com`
+
+The public server receives the learner's source code and the test data, and may be slow or
+rate limited. Multiple-choice and fill-in-the-key questions are graded by the app itself and
+need none of this.
+
 ## 3. Scheduled weekly badge job (GitHub Actions)
 
 `.github/workflows/weekly-top-badge.yml` runs every Monday at `00:15 Asia/Ho_Chi_Minh`
