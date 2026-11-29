@@ -16,6 +16,7 @@ import {
   MicOff,
   MonitorUp,
   MonitorX,
+  Sailboat,
   Users,
   Video,
   Volume2,
@@ -30,15 +31,18 @@ import { ChatPanel } from "./chat-panel";
 import { LiveEnded, LiveLoading, LiveLost } from "./live-parts";
 import { RoundButton, Stage } from "./meeting-stage";
 import { PeoplePanel } from "./people-panel";
+import { RaceView } from "./race-view";
+import { StartRace, type RaceChoice } from "./start-race";
 import { StudentPoll } from "./student-poll";
 import { TeacherPeople, TeacherPoll } from "./teacher-panels";
 import { useLive } from "./use-live";
 import { useMeeting } from "./use-meeting";
 
-type Panel = "people" | "poll" | "chat";
+type Panel = "people" | "poll" | "race" | "chat";
 const TITLES: Record<Panel, string> = {
   people: "Thành viên",
   poll: "Câu hỏi",
+  race: "Đua code",
   chat: "Trò chuyện",
 };
 
@@ -50,10 +54,12 @@ export function MeetRoom({
   classroomId,
   className,
   teacher,
+  raceSets = [],
 }: {
   classroomId: string;
   className: string;
   teacher: boolean;
+  raceSets?: RaceChoice[];
 }) {
   const router = useRouter();
   const { state, lost, refresh } = useLive(classroomId);
@@ -63,6 +69,8 @@ export function MeetRoom({
   const [panel, setPanel] = useState<Panel | null>(null);
   const [readChat, setReadChat] = useState(0);
   const [seenPoll, setSeenPoll] = useState("");
+  // Cuộc đua đang hiện trên màn hình; hết đua vẫn giữ để xem bục, đến khi tự đóng.
+  const [shownRace, setShownRace] = useState("");
   const back = `/${teacher ? "gv" : "hv"}/classes/${classroomId}`;
   const live = !!state;
 
@@ -90,6 +98,13 @@ export function MeetRoom({
     setSeenPoll(pollId);
     setPanel("poll");
   }
+  const race = state?.race ?? null;
+  const racing = !!race && !race.ended;
+  if (racing && race.id !== shownRace) {
+    setShownRace(race.id);
+    setPanel(null);
+  }
+  const inRace = !!race && race.id === shownRace;
   // Đang mở ngăn trò chuyện thì mọi tin coi như đã đọc.
   if (panel === "chat" && readChat !== chat.length) setReadChat(chat.length);
 
@@ -111,6 +126,7 @@ export function MeetRoom({
       !teacher && state.poll && !state.poll.closed && state.poll.mine === null
         ? 1
         : 0,
+    race: 0,
     chat: panel === "chat" ? 0 : Math.max(0, chat.length - readChat),
   };
   const exit = () => {
@@ -148,7 +164,11 @@ export function MeetRoom({
       <div className="relative flex min-h-0 flex-1 gap-3 px-3">
         <section
           aria-label="Phòng họp"
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto",
+            // Chỉ giấu phần hình, tiếng của phòng họp vẫn chạy trong lúc đua.
+            inRace && "hidden",
+          )}
         >
           {room && (status === "connected" || status === "reconnecting") ? (
             <>
@@ -208,6 +228,14 @@ export function MeetRoom({
             </div>
           )}
         </section>
+        {inRace && (
+          <RaceView
+            classroomId={classroomId}
+            teacher={teacher}
+            onClose={() => setShownRace("")}
+            onEnded={refresh}
+          />
+        )}
         <aside
           aria-label={panel ? TITLES[panel] : undefined}
           hidden={!panel}
@@ -251,6 +279,16 @@ export function MeetRoom({
                 <StudentPoll state={state} refresh={refresh} />
               )}
             </div>
+            {teacher && (
+              <div hidden={panel !== "race"}>
+                <StartRace
+                  classroomId={classroomId}
+                  sets={raceSets}
+                  racing={racing}
+                  onStarted={refresh}
+                />
+              </div>
+            )}
             <div hidden={panel !== "chat"} className="h-full">
               <ChatPanel meeting={meeting} />
             </div>
@@ -330,23 +368,26 @@ export function MeetRoom({
           [
             ["people", Users],
             ["poll", MessageCircleQuestion],
+            ["race", Sailboat],
             ["chat", MessageSquare],
           ] as const
-        ).map(([key, Icon]) => (
-          <RoundButton
-            key={key}
-            on={panel === key}
-            label={TITLES[key]}
-            onClick={() => setPanel(panel === key ? null : key)}
-          >
-            <Icon className="size-5" aria-hidden />
-            {badges[key] > 0 && (
-              <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent-strong px-1 text-[11px] font-bold text-primary-foreground tabular-nums">
-                {badges[key]}
-              </span>
-            )}
-          </RoundButton>
-        ))}
+        )
+          .filter(([key]) => teacher || key !== "race")
+          .map(([key, Icon]) => (
+            <RoundButton
+              key={key}
+              on={panel === key}
+              label={TITLES[key]}
+              onClick={() => setPanel(panel === key ? null : key)}
+            >
+              <Icon className="size-5" aria-hidden />
+              {badges[key] > 0 && (
+                <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent-strong px-1 text-[11px] font-bold text-primary-foreground tabular-nums">
+                  {badges[key]}
+                </span>
+              )}
+            </RoundButton>
+          ))}
         <span aria-hidden className="h-8 w-px bg-primary-foreground/20" />
         <RoundButton danger label="Rời phòng" onClick={exit}>
           <LogOut className="size-5" aria-hidden />

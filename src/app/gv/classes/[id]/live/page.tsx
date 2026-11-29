@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { MeetRoom } from "@/features/classrooms/components/meet-room";
+import { RACE_SETS } from "@/features/classrooms/race/sets";
 import { ownClass, requireTeacher } from "@/features/classrooms/service";
 import { AppError } from "@/lib/errors";
 
@@ -17,7 +18,16 @@ export default async function TeacherLivePage({
   });
   return (
     <div className="mx-auto w-full max-w-7xl">
-      <MeetRoom classroomId={classroom.id} className={classroom.name} teacher />
+      <MeetRoom
+        classroomId={classroom.id}
+        className={classroom.name}
+        teacher
+        raceSets={RACE_SETS.map(({ id, title, questions }) => ({
+          id,
+          title,
+          count: questions.length,
+        }))}
+      />
     </div>
   );
 }
