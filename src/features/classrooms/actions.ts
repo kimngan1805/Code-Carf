@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import * as live from "./live";
 import * as meeting from "./meeting";
+import * as present from "./present/service";
 import * as race from "./race/service";
 import * as service from "./service";
 
@@ -131,3 +132,26 @@ export const launchRaceAction = async (id: string) =>
 
 export const stopRaceAction = async (id: string) =>
   run(() => race.stopRace(id));
+
+/** Chuyển slide gọi liên tục nên không làm mới cả trang lớp. */
+const quiet = async (task: () => Promise<void>): Promise<Result> => {
+  try {
+    await task();
+    return { error: null };
+  } catch (error) {
+    if (error instanceof AppError) return { error: error.message };
+    logger.error("classroom.present_failed", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return { error: "Chưa chiếu được. Vui lòng thử lại." };
+  }
+};
+
+export const presentLessonAction = async (
+  id: string,
+  roomId: string,
+  step: number,
+) => quiet(() => present.presentLesson(id, roomId, step));
+
+export const stopPresentingAction = async (id: string) =>
+  quiet(() => present.stopPresenting(id));

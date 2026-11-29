@@ -25,7 +25,13 @@ const NOT_LIVE = () =>
 const liveSession = (classroomId: string) =>
   db.classSession.findFirst({
     where: { classroomId, endedAt: null },
-    select: { id: true, title: true, startedAt: true },
+    select: {
+      id: true,
+      title: true,
+      startedAt: true,
+      presentRoomId: true,
+      presentStep: true,
+    },
   });
 
 export async function startSession(classroomId: string, input: unknown) {
@@ -216,9 +222,14 @@ export async function getLiveState(classroomId: string) {
   const reveal = poll && (!student || poll.closedAt);
   return {
     session: {
-      ...session,
+      id: session.id,
+      title: session.title,
       startedAt: session.startedAt.toISOString(),
     },
+    /** Bài đang trình chiếu cho cả lớp. */
+    present: session.presentRoomId
+      ? { roomId: session.presentRoomId, step: session.presentStep }
+      : null,
     people,
     memberCount,
     myHand: people.find((item) => item.id === user.id)?.handRaised ?? false,
