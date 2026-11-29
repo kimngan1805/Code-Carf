@@ -1,56 +1,62 @@
-# Kịch bản bảo vệ — đúng 6 + 5 + 5 phút
+# Kịch bản bảo vệ theo code hiện tại — 30/11/2026
 
-Theo mục 8 `Project-Guidelines.md`, toàn bộ buổi bảo vệ có **16 phút**, gồm 6 phút slide, 5 phút Live Demo và 5 phút Q&A. Đây là kịch bản đã chuẩn bị, không phải biên bản diễn tập, UAT hay buổi bảo vệ đã diễn ra.
+Tổng thời lượng **16 phút = 6 phút slide + 5 phút Live Demo + 5 phút Q&A**. Nội dung lấy từ main trong `evidence.json`; phần ký/nghiệm thu theo checklist riêng. Không dùng các dòng “chưa có code” của snapshot 19/11 cho tính năng nay đã merge.
 
-## Phút 0–6: thuyết trình 10 slide
+## Phút 0–6: thuyết trình
 
-| Slide | Nội dung                     | Giây | Mốc kết thúc |
-| ----- | ---------------------------- | ---- | ------------ |
-| 1     | Dự án, Pathway và vai trò    | 25   | 0:25         |
-| 2     | Vấn đề và Business Case      | 35   | 1:00         |
-| 3     | Kiến trúc và WBS             | 45   | 1:45         |
-| 4     | Phương pháp luận và chỉ số   | 45   | 2:30         |
-| 5     | Thách thức quản lý           | 45   | 3:15         |
-| 6     | Chất lượng và bằng chứng     | 35   | 3:50         |
-| 7     | Nghiệm thu và Cổng chân thực | 35   | 4:25         |
-| 8     | Bài học                      | 35   | 5:00         |
-| 9     | Tự đánh giá Rubric           | 35   | 5:35         |
-| 10    | Chuyển sang demo             | 25   | 6:00         |
+| Slide | Nội dung                              | Giây | Mốc kết thúc |
+| ----- | ------------------------------------- | ---- | ------------ |
+| 1     | Nhóm, dự án và vai trò                | 20   | 0:20         |
+| 2     | Business Case và luồng giá trị        | 35   | 0:55         |
+| 3     | Kiến trúc và WBS                      | 45   | 1:40         |
+| 4     | Lộ trình, nội dung và bài tập         | 45   | 2:25         |
+| 5     | Thi tính giờ, lớp học và đua code     | 40   | 3:05         |
+| 6     | Hybrid và chỉ số thực thi             | 40   | 3:45         |
+| 7     | Tích hợp thay đổi và bài học quản trị | 40   | 4:25         |
+| 8     | Chất lượng và quyền truy cập          | 35   | 5:00         |
+| 9     | Rubric và bàn giao                    | 35   | 5:35         |
+| 10    | Chuyển sang demo                      | 25   | 6:00         |
 
-Người nói từng phần cần được nhóm phân công dù đã có danh sách vai trò. Không dành cả 16 phút để đọc slide.
+## Chuẩn bị bản chạy và dữ liệu
+
+1. Chốt bản main và kiểm tra URL `https://code-carf.onrender.com`; chuẩn bị sẵn localhost làm dự phòng. File `evidence.json` ghi commit được đối chiếu, không khẳng định production tự trùng commit này nếu chưa kiểm tra.
+2. Local: Node 22, npm; bật Docker/PostgreSQL, `npm ci`, `npm run db:deploy`, `npx prisma generate`, rồi `npm run dev` hoặc build/start. Không thay `.env` bằng file mẫu và không đưa mật khẩu/token lên slide.
+3. Chọn một Path đã publish, có Room lý thuyết/tài liệu và một quiz ngắn. Dùng học viên demo chưa hoàn thành Room đó; Room sau còn khóa để quan sát mở khóa. Kiểm tra dữ liệu trước buổi diễn tập.
+4. Nếu local chưa có nội dung, các script `db:seed:cpp`, `db:seed:python`, `db:seed:dsa`, `db:seed:library` đã có trong repo. Chỉ chạy seed trước buổi diễn tập sau khi kiểm tra tác động; không reset hoặc sửa tiến độ giữa lượt demo.
+5. Chuẩn bị một cuộc thi thật đang trong giờ mở, tài khoản đã đăng ký hoặc còn trong hạn đăng ký; chuẩn bị một màn lớp/race có dữ liệu nếu muốn giới thiệu phần mở rộng. Không dùng cuộc thi đã hết giờ rồi quy thành lỗi tính năng.
+6. Máy Windows hiện đang dùng `GRADER_ADAPTER=mock`: dùng quiz để chứng minh chấm đáp án và tiến độ thật. Bài CODE vẫn demo editor/nộp nhưng phải nêu adapter; Judge0 cần dịch vụ đã cấu hình. Adapter `local` mới có trong code nhưng dành cho phát triển macOS, không chuyển sang nó trên Windows/production.
+7. Video lớp học cần LiveKit; nếu chưa cấu hình, demo quản lý lớp/đua mà không hứa có video. Chuẩn bị hai browser profile nếu mở học viên và giáo viên song song.
 
 ## Phút 6–11: Live Demo 5 phút
 
-| Khoảng trong phần demo | Thao tác                                                        | Điều cần chứng minh                                                        |
-| ---------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 0:00–0:40              | Mở https://code-carf.onrender.com, đăng nhập học viên           | URL đã có trong hồ sơ; cần nhóm kiểm chứng core workflow trước buổi bảo vệ |
-| 0:40–1:30              | Chọn Path trong danh mục, mở chi tiết và đăng ký                | Luồng trong scope, nội dung đã publish và đăng ký không tạo trùng          |
-| 1:30–2:20              | Mở Room đầu và URL trực tiếp của Room sau đang khóa             | Server kiểm tra đăng ký và tiến độ, không chỉ khóa nút UI                  |
-| 2:20–3:35              | Mở bài CODE, chọn ngôn ngữ, lưu nháp và nộp                     | Editor, trạng thái nộp và kết quả; nêu rõ đang dùng Judge0 hay mock        |
-| 3:35–4:25              | Mở cuộc thi đã chuẩn bị, xem đồng hồ/kết quả theo cấu hình thật | Core workflow cuộc thi; nói rõ mock không chạy code thực                   |
-| 4:25–5:00              | Tóm tắt luồng; chuyển quyền hỏi cho Hội đồng                    | Dừng demo ở phút 11, không chiếm phần Q&A                                  |
+| Khoảng trong demo | Thao tác                                                          | Kết quả cần quan sát                                                                                    |
+| ----------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 0:00–0:40         | Mở `/lo-trinh`, chọn Path và đăng nhập học viên                   | Trang công khai dẫn vào luồng học thật                                                                  |
+| 0:40–1:20         | Mở Room, xem lý thuyết/tài liệu, chỉ Room sau đang khóa           | Nội dung thực tế và quyền truy cập theo tiến độ                                                         |
+| 1:20–2:20         | Mở quiz đã chuẩn bị, chọn đáp án và nộp                           | Có điểm/kết quả chấm server, không phụ thuộc mock/Judge0                                                |
+| 2:20–2:50         | Quay về Room/Path, đối chiếu tiến độ và Room kế tiếp              | Mở khóa khi đã đáp ứng toàn bộ điều kiện; quiz không phải bài duy nhất thì không nói tự hoàn thành Room |
+| 2:50–4:20         | Mở `/contests`, vào một cuộc thi thật đang mở và bắt đầu lượt     | Đồng hồ theo server, giao diện bài thi; tải lại không cấp thêm thời gian                                |
+| 4:20–5:00         | Chỉ nhanh lớp học/race 3D đã chuẩn bị hoặc chuông/phản hồi report | Phần mở rộng đã merge; kết thúc demo đúng phút 11                                                       |
 
-Mock không chạy code thật và không tự chứng minh bài làm đúng. Không sửa DB giữa demo để giả lập hoàn thành hoặc vượt giới hạn report. Muốn chứng minh chấm code thật cần Judge0 đã chạy thử trước. Bản local là dự phòng, không tự thay điều kiện cloud HTTPS của Cổng chân thực. Charter/CR-03 đã cung cấp ghi F11 ngoài scope bàn giao; chỉ demo tìm kiếm/report như phần bổ sung nếu nhóm xác nhận, không thay luồng chính.
+Không cố trình diễn mọi module trong 5 phút. Nếu quiz/contest mất thời gian, bỏ phần mở rộng cuối để giữ đủ Q&A. Thử tay từng bước trước buổi bảo vệ; đây là kịch bản chuẩn bị, không phải biên bản UAT đã thực hiện.
 
-## Phút 11–16: phản biện và hỏi đáp
+## Phút 11–16: Q&A
 
-Để Hội đồng dẫn dắt; các câu dưới là chuẩn bị, không phải danh sách câu hỏi đã diễn ra:
+| Câu hỏi                                            | Căn cứ trả lời theo code hiện tại                                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Room khóa có thể vượt qua bằng URL không?          | Server dùng canAccessRoom, kiểm tra Path/đăng ký/thứ tự và trạng thái nội dung; có test quyền                        |
+| Tính năng report/thông báo đã xong chưa?           | #46/#47/#48 đã merge; report của giáo viên bị giới hạn sở hữu, phản hồi được lưu cùng thông báo và có dedupe         |
+| Quiz và bài code chấm giống nhau không?            | Quiz chấm đáp án ở server; bài CODE qua mock/Judge0/local theo cấu hình, mock không thực thi code                    |
+| Tự luận có phải AI chấm không?                     | Hiện đã có giáo viên xem ảnh, cho điểm và phản hồi; không tự tuyên bố Gemini đã triển khai                           |
+| Thi thường, Đảo Kho Báu và race khác nhau thế nào? | Thi thường theo lịch/lượt; đảo theo chặng và top N; race có luật trả lời/timing/đội riêng trong code                 |
+| Lớp học có video không?                            | Có tích hợp LiveKit; chỉ hoạt động khi đủ cấu hình, không bắt buộc cho mọi màn lớp                                   |
+| Vì sao còn Epic mở trên board?                     | #24/#49 còn trạng thái quản trị/nghiệm thu, trong khi các task code con đã đóng; không đồng nhất hai loại trạng thái |
+| Hồ sơ UAT/CR được ký chưa?                         | Mở bản xác nhận thật nếu nhóm đã hoàn thiện; checklist hiện hành ghi rõ những ô bản gốc vẫn trống                    |
 
-| Câu hỏi có thể gặp                            | Căn cứ trả lời                                                                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Vì sao tách service và repository?            | Service giữ kiểm quyền/logic, repository giữ truy vấn; chỉ đúng một luồng code và test            |
-| Người dùng gõ URL Room khóa thì sao?          | Mở `canAccessRoom` và test, không chỉ trình bày trạng thái nút                                    |
-| Mock có chấm đúng code không?                 | Không; chỉ mô phỏng tích hợp. Phân biệt với adapter Judge0                                        |
-| Nhóm đã dùng Scrum và đạt Velocity bao nhiêu? | Chỉ trả lời khi có kế hoạch, Sprint, Story Point và Retro thật; PR throughput không phải Velocity |
-| Stakeholder đã nghiệm thu chưa?               | Mở sign-off/email thật nếu đã được cung cấp; nếu chưa, nói rõ chưa xác nhận                       |
-| Scope Change đã được xử lý như thế nào?       | Chỉ dùng hồ sơ CR/CCB thật; không tự đổi tên một bug kỹ thuật thành Approved CR                   |
+## Dự phòng
 
-## Chuẩn bị và dự phòng
-
-1. Chốt commit demo; đối chiếu `evidence.json`. Kiểm tra URL HTTPS trước buổi bảo vệ, không chỉ dựa vào file cấu hình deploy.
-2. Bật Docker và chạy `docker compose up -d db`, `npm run db:deploy`, `npx prisma generate`; chạy `npm run dev` hoặc build/start. Không xóa volume/reset DB để chữa lỗi demo.
-3. Chuẩn bị dữ liệu sạch bằng seed trước buổi diễn tập; seed có thể đổi lịch contest nên không chạy giữa lượt thi. Tài khoản/mật khẩu và `.env` không đưa vào slide/video công khai.
-4. Chuẩn bị hai browser profile nếu cần học viên/giáo viên. Monaco tải chậm thì dùng Editor đơn giản hiện có.
-5. Nếu mất mạng, dùng local và slide PDF; nói rõ đây là fallback. Nếu DB không lên sau 30 giây, dùng video thật đã quay trước hoặc mở code/test để giải thích giới hạn. **Video backup hiện chưa được cung cấp.**
-6. Giới hạn report 5 phút là hành vi đúng; dùng bài khác đã chuẩn bị hoặc trình bày thông báo, không xóa report để vượt giới hạn.
-7. Nhóm cần diễn tập đủ 6+5+5, điền Rubric và rà soát trước khi nộp. Chưa có bằng chứng diễn tập hay xác nhận nhóm trong bộ này.
+- Mất mạng: dùng local và PDF offline. Video backup chỉ mở nếu đã quay thật; bộ hồ sơ gốc chưa có video.
+- Monaco chậm: dùng Editor đơn giản. Quiz không phụ thuộc tải Monaco nên là nhánh demo ổn định.
+- Contest hết lịch/lượt: dùng cuộc thi/tài khoản demo đã kiểm tra trước; không sửa DB hoặc đồng hồ giữa lượt.
+- LiveKit/Judge0 chưa cấu hình: bỏ phần video/chạy code thực, nêu rõ cấu hình; không gọi module khác đang chạy là chưa hoàn thành.
+- Nếu được hỏi chi tiết nghiệm thu/phê duyệt: dùng `validation-checklist.md` và tài liệu thật; không lặp các mục này trên mọi slide tính năng.

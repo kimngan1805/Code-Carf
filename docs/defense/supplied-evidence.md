@@ -1,5 +1,7 @@
 # Đối chiếu hồ sơ nhóm đã cung cấp
 
+**Phạm vi lịch sử:** nội dung dưới đây mô tả các file gốc trong `bangchung` và snapshot hồ sơ cũ. Ngày 30/11/2026 đã kiểm tra lại hash và các file chưa thay đổi. Trạng thái code mới xem `current-state.md`; không dùng các khoảng trống của file mẫu hoặc số liệu 15/11 để kết luận tính năng trên main hiện tại chưa hoàn thành.
+
 Nguồn: thư mục `bangchung` do người dùng cung cấp. Hash từng file nằm trong `evidence.json → suppliedDocuments`. Các bản gốc được giữ nguyên ngoài repo; task này chỉ tóm tắt thông tin cần thiết cho slide. Có 9 file gồm 8 đầu mục nộp và một mô tả dự án bổ sung.
 
 ## Thông tin đã đọc được

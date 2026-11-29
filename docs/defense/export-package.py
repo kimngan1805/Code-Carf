@@ -1,6 +1,7 @@
 """Export the #128 package to Markdown and Word using only Python's standard library."""
 
 from pathlib import Path
+import json
 import re
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
@@ -92,10 +93,13 @@ def word_body(markdown):
 
 
 def main():
+    evidence = json.loads((FOLDER / "evidence.json").read_text(encoding="utf-8"))
     sections = [
         ("I. Nội dung thuyết trình — 10 slide / 6 phút", "slides.md"),
         ("II. Bảng tự đánh giá theo Rubric", "rubric.md"),
         ("III. Kịch bản Live Demo, Q&A và dự phòng", "demo.md"),
+        ("IV. Đối chiếu code và trạng thái task", "current-state.md"),
+        ("V. Phụ lục rà soát hồ sơ nghiệm thu", "validation-checklist.md"),
     ]
     parts = [
         "# Code Carf — Hồ sơ bảo vệ issue #128",
@@ -104,11 +108,11 @@ def main():
         "",
         "Giảng viên: TS. Nguyễn Thanh Tuấn.",
         "",
-        "Bản tổng hợp ngày 20/11/2026; số liệu kỹ thuật/GitHub vẫn theo snapshot 19/11/2026, không phải lần đo mới.",
+        f"Bản cập nhật ngày {evidence['asOfDate']}; đối chiếu main {evidence['baseCommit'][:7]}. Số liệu và phạm vi kiểm tra nằm trong evidence.json.",
         "",
         "**Lịch bảo vệ: 6 phút slide + 5 phút Live Demo + 5 phút Q&A = 16 phút.**",
         "",
-        "**Bản để nhóm rà soát:** điểm tự đánh giá là đề xuất của người soạn; chữ ký, phê duyệt và nghiệm thu còn chờ xác nhận. Không thay thế sign-off của stakeholder.",
+        "Tính năng được ghi theo code và PR đã merge. Trạng thái issue quản trị và hồ sơ ký/nghiệm thu được tách riêng; không đồng nhất chúng với phần mềm chưa triển khai.",
     ]
     for title, filename in sections:
         source = (FOLDER / filename).read_text(encoding="utf-8")
