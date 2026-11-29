@@ -10,6 +10,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { PhaseBadge } from "@/features/contests/components/phase-badge";
 import { RegistrationFilter } from "@/features/contests/components/registration-filter";
+import { RaceCard } from "@/features/race-contest/components/race-card";
+import { listRaceContests } from "@/features/race-contest/service";
+import { getCurrentUser } from "@/features/auth/service";
 import { getContests } from "@/features/contests/service";
 import {
   formatContestDate,
@@ -48,7 +51,16 @@ export default async function ContestsPage({
   const registration =
     registrationFilters.find((filter) => filter.key === query["dang-ky"])
       ?.key ?? "all";
-  const { contests, serverNow: now } = await getContests();
+  const [{ contests, serverNow: now }, races] = await Promise.all([
+    getContests(),
+    getCurrentUser().then((user) => listRaceContests(user?.id ?? null)),
+  ]);
+  // Đua code luôn mở nên nằm ở "Tất cả" và "Đang thi".
+  const openRaces = races.filter(
+    (race) =>
+      (active === "all" || active === "live") &&
+      (registration === "all" || race.registered === (registration === "da")),
+  );
   const visible = contests.filter(
     (contest) =>
       (active === "all" || getExamPhase(contest, now) === active) &&
@@ -106,10 +118,10 @@ export default async function ContestsPage({
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          {visible.length} cuộc thi
+          {visible.length + openRaces.length} cuộc thi
         </p>
       </div>
-      {visible.length === 0 ? (
+      {visible.length + openRaces.length === 0 ? (
         <div className="rounded-2xl border border-dashed bg-background px-6 py-16 text-center">
           <Trophy
             className="mx-auto mb-4 size-10 text-muted-foreground"
@@ -206,6 +218,9 @@ export default async function ContestsPage({
                 </Link>
               </Button>
             </article>
+          ))}
+          {openRaces.map((race) => (
+            <RaceCard key={race.slug} race={race} />
           ))}
         </div>
       )}
