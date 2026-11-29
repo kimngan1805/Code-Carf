@@ -189,6 +189,8 @@ model User {
   classVotes           ClassPollVote[]
   classRaces           ClassRacer[]
   raceInvites          ClassRaceInvite[]
+  raceEntries          RaceEntryMember[]
+  raceEntryInvites     RaceEntryInvite[]
 
   @@index([xp])
 }
@@ -908,8 +910,13 @@ model ClassPollVote {
 /// Cuộc đua code trong buổi học. Mỗi buổi chỉ có một cuộc chưa kết thúc (chỉ mục riêng trong migration).
 model ClassRace {
   id        String          @id @default(cuid())
-  sessionId String
-  session   ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// Buổi học mở cuộc đua; null khi đua trong cuộc thi.
+  sessionId String?
+  session   ClassSession?   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// Mã cuộc thi đua code; giữ lại cả khi đội đã tan để còn bảng xếp hạng.
+  contest   String?
+  entryId   String?
+  entry     RaceEntry?      @relation(fields: [entryId], references: [id], onDelete: SetNull)
   title     String
   /// Bản chụp câu hỏi kèm đáp án, sửa bộ câu hỏi sau này không đổi cuộc đã đua.
   questions Json
@@ -927,6 +934,8 @@ model ClassRace {
   racers    ClassRacer[]
 
   @@index([sessionId, createdAt])
+  @@index([entryId, createdAt])
+  @@index([contest])
 }
 
 /// Một con tàu trên đường đua; đua cá nhân là đội một người.
@@ -980,5 +989,46 @@ model ClassRaceInvite {
   createdAt DateTime      @default(now())
 
   @@id([teamId, userId])
+  @@index([userId])
+}
+
+/// Lượt đăng ký một cuộc thi đua code: cá nhân hoặc một đội.
+model RaceEntry {
+  id        String            @id @default(cuid())
+  contest   String
+  name      String
+  /// Số người tối đa; 1 = cá nhân.
+  size      Int               @default(1)
+  captainId String
+  createdAt DateTime          @default(now())
+  members   RaceEntryMember[]
+  invites   RaceEntryInvite[]
+  races     ClassRace[]
+
+  @@index([contest])
+}
+
+/// Mỗi người chỉ có một lượt đăng ký trong một cuộc thi.
+model RaceEntryMember {
+  contest  String
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entryId  String
+  entry    RaceEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  joinedAt DateTime  @default(now())
+
+  @@id([contest, userId])
+  @@index([entryId])
+  @@index([userId])
+}
+
+model RaceEntryInvite {
+  entryId   String
+  entry     RaceEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([entryId, userId])
   @@index([userId])
 }
