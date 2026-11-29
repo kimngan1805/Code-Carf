@@ -65,6 +65,8 @@ enum NotificationType {
   CONTEST_STAGE_RESULT
   /// Thông báo của ban tổ chức gửi tới thí sinh.
   CONTEST_ANNOUNCEMENT
+  /// Được thêm vào lớp, bảng tin mới, buổi học bắt đầu.
+  CLASSROOM
 }
 
 /// PENDING: chờ chấm. RUNNING: đang chạy test case. NEEDS_REVIEW: bài viết tay AI đã chấm sơ bộ, chờ grader duyệt.
@@ -179,6 +181,11 @@ model User {
   createdExercises     Exercise[]            @relation("ExerciseCreator")
   libraryLectures      LibraryLecture[]
   libraryCategories    LibraryCategory[]
+  ownedClassrooms      Classroom[]
+  classMemberships     ClassroomMember[]
+  classPosts           ClassroomPost[]
+  classAttendances     ClassAttendance[]
+  classVotes           ClassPollVote[]
 
   @@index([xp])
 }
@@ -288,6 +295,7 @@ model Path {
   rooms            Room[]
   enrollments      Enrollment[]
   xpEvents         XpEvent[]
+  classrooms       Classroom[]
   createdAt        DateTime     @default(now())
 
   @@index([deletedAt, published])
@@ -786,4 +794,109 @@ model UserBadge {
   awardedAt DateTime @default(now())
 
   @@id([userId, badgeId])
+}
+
+/// Không gian lớp học: giảng viên mở lớp trên một lộ trình của mình.
+model Classroom {
+  id          String            @id @default(cuid())
+  /// Mã để học viên tự vào lớp.
+  code        String            @unique
+  name        String
+  description String            @default("")
+  ownerId     String
+  owner       User              @relation(fields: [ownerId], references: [id])
+  pathId      String
+  path        Path              @relation(fields: [pathId], references: [id])
+  /// Ai đăng ký lộ trình cũng tự vào lớp.
+  autoAdd     Boolean           @default(true)
+  /// Cho vào lớp bằng mã.
+  joinOpen    Boolean           @default(true)
+  archivedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  members     ClassroomMember[]
+  posts       ClassroomPost[]
+  sessions    ClassSession[]
+
+  @@index([ownerId, archivedAt])
+  @@index([pathId, archivedAt])
+}
+
+model ClassroomMember {
+  classroomId String
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+  /// Đã rời hoặc bị mời ra khỏi lớp; giữ dòng này để không bị tự thêm lại.
+  removedAt   DateTime?
+
+  @@id([classroomId, userId])
+  @@index([userId, removedAt])
+}
+
+model ClassroomPost {
+  id          String    @id @default(cuid())
+  classroomId String
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body        String
+  pinned      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([classroomId, pinned, createdAt])
+}
+
+/// Buổi học trực tiếp. Mỗi lớp chỉ có một buổi đang diễn ra (chỉ mục riêng trong migration).
+model ClassSession {
+  id          String            @id @default(cuid())
+  classroomId String
+  classroom   Classroom         @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  title       String
+  startedAt   DateTime          @default(now())
+  endedAt     DateTime?
+  attendances ClassAttendance[]
+  polls       ClassPoll[]
+
+  @@index([classroomId, startedAt])
+}
+
+model ClassAttendance {
+  sessionId    String
+  session      ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt     DateTime     @default(now())
+  lastSeenAt   DateTime     @default(now())
+  handRaisedAt DateTime?
+
+  @@id([sessionId, userId])
+  @@index([userId])
+}
+
+model ClassPoll {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question  String
+  options   String[]
+  /// Vị trí đáp án đúng; null khi chỉ lấy ý kiến.
+  answer    Int?
+  openedAt  DateTime        @default(now())
+  closedAt  DateTime?
+  votes     ClassPollVote[]
+
+  @@index([sessionId, openedAt])
+}
+
+model ClassPollVote {
+  pollId    String
+  poll      ClassPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option    Int
+  createdAt DateTime  @default(now())
+
+  @@id([pollId, userId])
+  @@index([userId])
 }

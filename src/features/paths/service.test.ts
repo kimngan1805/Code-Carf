@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   upsert: vi.fn(),
 }));
+vi.mock("@/features/classrooms/membership", () => ({
+  joinAutoClasses: vi.fn(),
+}));
 vi.mock("@/features/auth/service", () => ({ requireRole: mocks.requireRole }));
 vi.mock("@/lib/db", () => ({
   db: {

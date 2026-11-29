@@ -5,6 +5,7 @@ export const NOTIFICATION_TYPES = [
   "REPORT_RESOLVED",
   "CONTEST_STAGE_RESULT",
   "CONTEST_ANNOUNCEMENT",
+  "CLASSROOM",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_TYPES)[number];
