@@ -16,6 +16,7 @@ import {
   MicOff,
   MonitorUp,
   MonitorX,
+  Presentation,
   Sailboat,
   Users,
   Video,
@@ -28,6 +29,8 @@ import { useContestAction } from "@/features/admin/components/use-action";
 import { cn } from "@/lib/utils";
 import { endSessionAction, raiseHandAction } from "../actions";
 import { ChatPanel } from "./chat-panel";
+import { LessonPicker } from "./lesson-picker";
+import { LessonStage } from "./lesson-stage";
 import { LiveEnded, LiveLoading, LiveLost } from "./live-parts";
 import { RoundButton, Stage } from "./meeting-stage";
 import { PeoplePanel } from "./people-panel";
@@ -36,11 +39,13 @@ import { StartRace, type RaceChoice } from "./start-race";
 import { StudentPoll } from "./student-poll";
 import { TeacherPeople, TeacherPoll } from "./teacher-panels";
 import { useLive } from "./use-live";
+import type { PresentableLesson } from "../present/service";
 import { useMeeting } from "./use-meeting";
 
-type Panel = "people" | "poll" | "race" | "chat";
+type Panel = "people" | "lesson" | "poll" | "race" | "chat";
 const TITLES: Record<Panel, string> = {
   people: "Thành viên",
+  lesson: "Trình chiếu bài học",
   poll: "Câu hỏi",
   race: "Đua code",
   chat: "Trò chuyện",
@@ -55,11 +60,14 @@ export function MeetRoom({
   className,
   teacher,
   raceSets = [],
+  lessons = [],
 }: {
   classroomId: string;
   className: string;
   teacher: boolean;
   raceSets?: RaceChoice[];
+  /** Bài của lộ trình, chỉ giảng viên có. */
+  lessons?: PresentableLesson[];
 }) {
   const router = useRouter();
   const { state, lost, refresh } = useLive(classroomId);
@@ -70,6 +78,7 @@ export function MeetRoom({
   const [readChat, setReadChat] = useState(0);
   const [seenPoll, setSeenPoll] = useState("");
   // Cuộc đua đang hiện trên màn hình; hết đua vẫn giữ để xem bục, đến khi tự đóng.
+  const [noMeeting, setNoMeeting] = useState(false);
   const [shownRace, setShownRace] = useState("");
   const back = `/${teacher ? "gv" : "hv"}/classes/${classroomId}`;
   const live = !!state;
@@ -114,14 +123,28 @@ export function MeetRoom({
   const me = room?.localParticipant;
   const sources = me?.permissions?.canPublishSources ?? [];
   // Học viên chưa được phép thì máy chủ họp không nhận màn hình chia sẻ (3 = SCREEN_SHARE).
-  const canShare =
-    !!me &&
-    (sources.length === 0 || sources.some((source) => Number(source) === 3));
+  const canShare = me
+    ? sources.length === 0 || sources.some((source) => Number(source) === 3)
+    : teacher;
+  const presenting = state.present;
+  const connected =
+    !!room && (status === "connected" || status === "reconnecting");
+  // Nút luôn hiện; phòng họp chưa nối được thì bấm vào là nối hoặc nói rõ vì sao.
+  const device = (kind: "microphone" | "camera" | "screen") => {
+    if (me) void toggle(kind);
+    else if (status === "off") setNoMeeting(true);
+    else
+      void join({
+        camera: kind === "camera",
+        microphone: kind === "microphone",
+      });
+  };
   const hands = state.people.filter(
     (item) => item.handRaised && item.present,
   ).length;
   const badges: Record<Panel, number> = {
     people: teacher ? hands : 0,
+    lesson: 0,
     poll:
       !teacher && state.poll && !state.poll.closed && state.poll.mine === null
         ? 1
@@ -162,72 +185,90 @@ export function MeetRoom({
         </div>
       )}
       <div className="relative flex min-h-0 flex-1 gap-3 px-3">
-        <section
-          aria-label="Phòng họp"
+        <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto",
-            // Chỉ giấu phần hình, tiếng của phòng họp vẫn chạy trong lúc đua.
+            "flex min-h-0 min-w-0 flex-1 flex-col gap-3",
             inRace && "hidden",
           )}
         >
-          {room && (status === "connected" || status === "reconnecting") ? (
-            <>
-              {status === "reconnecting" && (
-                <p
-                  role="status"
-                  className="mb-2 rounded-xl bg-primary-foreground/15 p-2 text-center text-sm"
-                >
-                  Mạng chập chờn, đang nối lại...
-                </p>
-              )}
-              {!room.canPlaybackAudio && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void room.startAudio()}
-                  className="mx-auto mb-2 rounded-full"
-                >
-                  <Volume2 className="size-4" aria-hidden />
-                  Bấm để nghe tiếng
-                </Button>
-              )}
-              <Stage room={room} />
-            </>
-          ) : (
-            <div className="m-auto space-y-4 p-6 text-center">
-              {status === "connecting" ? (
-                <>
-                  <LoaderCircle
-                    className="mx-auto size-10 animate-spin"
-                    aria-hidden
-                  />
-                  <p role="status">Đang vào phòng...</p>
-                </>
-              ) : status === "off" ? (
-                <>
-                  <Video className="mx-auto size-10" aria-hidden />
-                  <p className="font-semibold">Phòng họp chưa được bật</p>
-                  <p className="text-sm text-primary-foreground/70">
-                    Câu hỏi và giơ tay vẫn dùng được ở thanh bên dưới.
-                  </p>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() =>
-                    void join({ camera: false, microphone: false })
-                  }
-                  className="rounded-full"
-                >
-                  <Video className="size-4" aria-hidden />
-                  Vào lại phòng
-                </Button>
-              )}
-            </div>
+          {presenting && (
+            <LessonStage
+              classroomId={classroomId}
+              present={presenting}
+              teacher={teacher}
+              refresh={refresh}
+            />
           )}
-        </section>
+          <section
+            aria-label="Phòng họp"
+            className={cn(
+              "flex min-h-0 min-w-0 flex-col overflow-y-auto",
+              presenting ? "shrink-0" : "flex-1",
+              // Đang chiếu mà chưa có phòng họp thì nhường hết chỗ cho bài.
+              presenting && !connected && "hidden",
+            )}
+          >
+            {room && (status === "connected" || status === "reconnecting") ? (
+              <>
+                {status === "reconnecting" && (
+                  <p
+                    role="status"
+                    className="mb-2 rounded-xl bg-primary-foreground/15 p-2 text-center text-sm"
+                  >
+                    Mạng chập chờn, đang nối lại...
+                  </p>
+                )}
+                {!room.canPlaybackAudio && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void room.startAudio()}
+                    className="mx-auto mb-2 rounded-full"
+                  >
+                    <Volume2 className="size-4" aria-hidden />
+                    Bấm để nghe tiếng
+                  </Button>
+                )}
+                <Stage room={room} strip={!!presenting} />
+              </>
+            ) : (
+              <div className="m-auto space-y-4 p-6 text-center">
+                {status === "connecting" ? (
+                  <>
+                    <LoaderCircle
+                      className="mx-auto size-10 animate-spin"
+                      aria-hidden
+                    />
+                    <p role="status">Đang vào phòng...</p>
+                  </>
+                ) : status === "off" ? (
+                  <>
+                    <Video className="mx-auto size-10" aria-hidden />
+                    <p className="font-semibold">Phòng họp chưa được bật</p>
+                    <p className="text-sm text-primary-foreground/70">
+                      {teacher
+                        ? "Máy chủ thiếu LIVEKIT_URL, LIVEKIT_API_KEY hoặc LIVEKIT_API_SECRET nên chưa có tiếng và hình. Trình chiếu bài, câu hỏi và đua code vẫn dùng được."
+                        : "Trường chưa bật tiếng và hình. Bạn vẫn xem được bài trình chiếu, trả lời câu hỏi và giơ tay."}
+                    </p>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    onClick={() =>
+                      void join({ camera: false, microphone: false })
+                    }
+                    className="rounded-full"
+                  >
+                    <Video className="size-4" aria-hidden />
+                    Vào lại phòng
+                  </Button>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
         {inRace && (
           <RaceView
             url={`/api/classes/${encodeURIComponent(classroomId)}/race`}
@@ -269,6 +310,19 @@ export function MeetRoom({
                 <PeoplePanel state={state} />
               )}
             </div>
+            {teacher && (
+              <div hidden={panel !== "lesson"}>
+                <LessonPicker
+                  classroomId={classroomId}
+                  lessons={lessons}
+                  current={presenting?.roomId ?? null}
+                  onPicked={async () => {
+                    await refresh();
+                    setPanel(null);
+                  }}
+                />
+              </div>
+            )}
             <div hidden={panel !== "poll"}>
               {teacher ? (
                 <TeacherPoll
@@ -296,6 +350,16 @@ export function MeetRoom({
           </div>
         </aside>
       </div>
+      {noMeeting && status === "off" && (
+        <p
+          role="alert"
+          className="mx-auto mt-2 max-w-2xl rounded-xl bg-primary-foreground px-4 py-2 text-center text-sm text-destructive"
+        >
+          {teacher
+            ? "Chưa có máy chủ họp: thêm LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET ở Render rồi deploy lại để bật micro, camera và chia sẻ màn hình."
+            : "Phòng họp chưa được bật, hãy báo giảng viên."}
+        </p>
+      )}
       {error && (
         <p
           role="alert"
@@ -309,49 +373,47 @@ export function MeetRoom({
         aria-label="Điều khiển phòng học"
         className="flex flex-wrap items-center justify-center gap-2 px-3 py-3 sm:gap-3 sm:py-4"
       >
-        {me && (
-          <>
-            <RoundButton
-              on={me.isMicrophoneEnabled}
-              label={me.isMicrophoneEnabled ? "Tắt micro" : "Bật micro"}
-              onClick={() => void toggle("microphone")}
-            >
-              {me.isMicrophoneEnabled ? (
-                <Mic className="size-5" aria-hidden />
-              ) : (
-                <MicOff className="size-5" aria-hidden />
-              )}
-            </RoundButton>
-            <RoundButton
-              on={me.isCameraEnabled}
-              label={me.isCameraEnabled ? "Tắt camera" : "Bật camera"}
-              onClick={() => void toggle("camera")}
-            >
-              {me.isCameraEnabled ? (
-                <Camera className="size-5" aria-hidden />
-              ) : (
-                <CameraOff className="size-5" aria-hidden />
-              )}
-            </RoundButton>
-            {canShare && (
-              <RoundButton
-                on={me.isScreenShareEnabled}
-                label={
-                  me.isScreenShareEnabled
-                    ? "Dừng trình chiếu"
-                    : "Chia sẻ màn hình"
-                }
-                onClick={() => void toggle("screen")}
-              >
-                {me.isScreenShareEnabled ? (
-                  <MonitorX className="size-5" aria-hidden />
-                ) : (
-                  <MonitorUp className="size-5" aria-hidden />
-                )}
-              </RoundButton>
+        <>
+          <RoundButton
+            on={!!me?.isMicrophoneEnabled}
+            label={me?.isMicrophoneEnabled ? "Tắt micro" : "Bật micro"}
+            onClick={() => device("microphone")}
+          >
+            {me?.isMicrophoneEnabled ? (
+              <Mic className="size-5" aria-hidden />
+            ) : (
+              <MicOff className="size-5" aria-hidden />
             )}
-          </>
-        )}
+          </RoundButton>
+          <RoundButton
+            on={!!me?.isCameraEnabled}
+            label={me?.isCameraEnabled ? "Tắt camera" : "Bật camera"}
+            onClick={() => device("camera")}
+          >
+            {me?.isCameraEnabled ? (
+              <Camera className="size-5" aria-hidden />
+            ) : (
+              <CameraOff className="size-5" aria-hidden />
+            )}
+          </RoundButton>
+          {canShare && (
+            <RoundButton
+              on={!!me?.isScreenShareEnabled}
+              label={
+                me?.isScreenShareEnabled
+                  ? "Dừng trình chiếu"
+                  : "Chia sẻ màn hình"
+              }
+              onClick={() => device("screen")}
+            >
+              {me?.isScreenShareEnabled ? (
+                <MonitorX className="size-5" aria-hidden />
+              ) : (
+                <MonitorUp className="size-5" aria-hidden />
+              )}
+            </RoundButton>
+          )}
+        </>
         {!teacher && (
           <RoundButton
             on={state.myHand}
@@ -368,12 +430,13 @@ export function MeetRoom({
         {(
           [
             ["people", Users],
+            ["lesson", Presentation],
             ["poll", MessageCircleQuestion],
             ["race", Sailboat],
             ["chat", MessageSquare],
           ] as const
         )
-          .filter(([key]) => teacher || key !== "race")
+          .filter(([key]) => teacher || (key !== "race" && key !== "lesson"))
           .map(([key, Icon]) => (
             <RoundButton
               key={key}
