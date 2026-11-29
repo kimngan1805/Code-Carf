@@ -43,6 +43,7 @@ const input = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  tx.$queryRaw.mockResolvedValue([]);
   vi.useFakeTimers();
   vi.setSystemTime(end - 1);
   tx.contest.findUnique.mockResolvedValue({

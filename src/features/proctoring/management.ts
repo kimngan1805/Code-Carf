@@ -1,3 +1,4 @@
+import { VISIBLE_CONTESTS } from "@/features/contests/visibility";
 import { z } from "zod";
 import { requireRole } from "@/features/auth/service";
 import { db } from "@/lib/db";
@@ -10,7 +11,10 @@ export const thresholdSchema = z
 export async function getManagedContestWarnings() {
   const user = await requireRole(["TEACHER", "ADMIN"]);
   return db.contest.findMany({
-    where: user.role.name === "ADMIN" ? {} : { creatorId: user.id },
+    where: {
+      ...(user.role.name === "ADMIN" ? {} : { creatorId: user.id }),
+      ...(VISIBLE_CONTESTS ? { slug: { in: [...VISIBLE_CONTESTS] } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     select: {
       slug: true,

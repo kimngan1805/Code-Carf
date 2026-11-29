@@ -57,6 +57,8 @@ const ICON_TONE_CLASS: Record<NotificationKind, string> = {
   CONTEST_UPCOMING: "bg-accent/15 text-accent-strong",
   SUBMISSION_RESULT: "bg-primary/10 text-primary",
   REPORT_RESOLVED: "bg-success/15 text-success",
+  CONTEST_STAGE_RESULT: "bg-accent/15 text-accent-strong",
+  CONTEST_ANNOUNCEMENT: "bg-warning/15 text-warning",
 };
 
 export function NotificationBell() {

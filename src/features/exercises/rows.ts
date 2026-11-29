@@ -32,6 +32,7 @@ export function exerciseRows(input: ExerciseFields) {
           prompt: question.prompt,
           options: question.options,
           answer: question.answer,
+          keys: question.keys,
           explanation: question.explanation,
         }))
       : [];
@@ -59,6 +60,7 @@ export const exerciseCopySelect = {
       prompt: true,
       options: true,
       answer: true,
+      keys: true,
       explanation: true,
     },
   },
@@ -84,6 +86,7 @@ export type ExerciseCopySource = {
     prompt: string;
     options: string[];
     answer: number;
+    keys: string[];
     explanation: string;
   }[];
 };

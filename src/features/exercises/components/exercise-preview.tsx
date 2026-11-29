@@ -11,6 +11,7 @@ type PreviewExercise = {
     prompt: string;
     options: string[];
     answer: number;
+    keys?: string[];
     explanation: string;
   }[];
 };
@@ -68,6 +69,11 @@ export function ExercisePreview({ exercise }: { exercise: PreviewExercise }) {
                     );
                   })}
                 </ul>
+                {!!question.keys?.length && (
+                  <p className="mt-2 rounded-lg border border-success bg-success/10 px-2.5 py-1.5 font-mono font-semibold text-success">
+                    Key: {question.keys[0]}
+                  </p>
+                )}
                 {question.explanation && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     Giải thích: {question.explanation}

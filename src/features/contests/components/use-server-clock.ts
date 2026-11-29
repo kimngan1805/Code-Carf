@@ -58,7 +58,7 @@ export function useServerClock(
     );
     const poll = window.setInterval(() => {
       void sync();
-    }, 15000);
+    }, 5000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void sync();
     };

@@ -108,7 +108,9 @@ export function ContestDetailHero({
     {
       icon: Clock3,
       label: "Thời lượng",
-      value: formatDuration(contest.durationMinutes),
+      value: profile.journey
+        ? `${profile.journey.stages.length} chặng`
+        : formatDuration(contest.durationMinutes),
     },
     {
       icon: Users,

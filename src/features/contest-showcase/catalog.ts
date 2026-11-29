@@ -13,6 +13,7 @@ import {
   type ContestPhase,
 } from "@/features/contests/time";
 import type { PublicContest } from "./service";
+import { treasureIslandSchedule } from "./treasure-island-schedule";
 
 export const CONTEST_TYPES = {
   coding: {
@@ -156,6 +157,8 @@ export const QUESTION_TYPES = {
   blank: "Điền vào chỗ trống",
   output: "Dự đoán kết quả code",
   completion: "Hoàn thành đoạn code",
+  "quiz-key": "Chọn đáp án và điền key",
+  mixed: "Chọn đáp án, điền key và viết code",
   coding: "Viết chương trình",
   debugging: "Tìm và sửa lỗi",
   sql: "Viết truy vấn SQL",
@@ -195,6 +198,38 @@ export type JourneyStage = {
   title?: string;
   /** Thời gian làm chặng (phút), có khi chặng đã có đề thật. */
   minutes?: number;
+  /** Tình trạng thật của chặng (cuộc thi đấu loại đã có lịch), theo góc nhìn người xem. */
+  live?: JourneyLiveStage;
+};
+
+/**
+ * Trạng thái chặng như `StageStatus` của thí sinh; người chưa đăng ký chỉ thấy lịch:
+ * `open` (đang trong khung giờ), `upcoming` hoặc `closed`.
+ */
+export type JourneyStageStatus =
+  | "open"
+  | "upcoming"
+  | "waiting"
+  | "awaiting"
+  | "completed"
+  | "passed"
+  | "eliminated"
+  | "out"
+  | "closed";
+
+export type JourneyLiveStage = {
+  status: JourneyStageStatus;
+  round: string;
+  opensAt: string | null;
+  closesAt: string | null;
+  advanceTop: number | null;
+  finalized: boolean;
+  result: {
+    rank: number;
+    score: number;
+    entered: boolean;
+    advanced: boolean;
+  } | null;
 };
 
 /**
@@ -294,6 +329,13 @@ type SampleSeed = {
   durationMinutes: number;
   participants: number;
   profile: ContestProfile;
+  /** Lịch riêng (thay cho opensIn/examIn), vd. cuộc thi nhiều ngày có khung giờ cố định. */
+  schedule?: (now: number) => {
+    startsAt: Date;
+    endsAt: Date;
+    examStartsAt: Date;
+    examEndsAt: Date;
+  };
 };
 
 const SAMPLE_PEOPLE: ShowcaseEntry[] = [
@@ -318,62 +360,61 @@ const ISLAND_STAGES: JourneyStage[] = [
   {
     name: "Bến cảng khởi hành",
     landmark: "⚓",
-    questionType: "single",
+    questionType: "quiz-key",
     count: 10,
-    description: "Làm quen cú pháp C++: biến, kiểu dữ liệu, toán tử.",
+    description: "Vụ tàu Hải Âu nghiêng: tìm lỗi kiểu dữ liệu và phép chia.",
   },
   {
     name: "Rừng biến số",
     landmark: "🌴",
-    questionType: "blank",
-    count: 8,
-    description: "Điền vào chỗ trống để hoàn thiện khai báo và biểu thức.",
+    questionType: "quiz-key",
+    count: 10,
+    description: "Trạm báo cháy rừng báo sai: sửa điều kiện và kiểu dữ liệu.",
     title: "Tân thủ",
   },
   {
     name: "Hồ vòng lặp",
     landmark: "🐊",
-    questionType: "output",
-    count: 6,
-    description: "Đọc code có for, while và đoán kết quả in ra.",
+    questionType: "quiz-key",
+    count: 10,
+    description: "Đập Sông Ngọc mùa lũ: lần theo vòng lặp từng giờ.",
   },
   {
     name: "Đền hàm",
     landmark: "🛕",
-    questionType: "completion",
+    questionType: "mixed",
     count: 5,
-    description: "Hoàn thành các hàm còn dang dở sao cho chạy đúng test.",
+    description: "Bảo tàng mất điện: viết lại năm hàm mở năm lớp cửa.",
     title: "Nhà thám hiểm",
   },
   {
     name: "Hang con trỏ",
     landmark: "🦇",
-    questionType: "debugging",
+    questionType: "mixed",
     count: 4,
-    description: "Tìm và sửa lỗi con trỏ, tham chiếu và cấp phát bộ nhớ.",
+    description: "Robot cứu hộ trong hang: sửa lỗi con trỏ và bộ nhớ.",
   },
   {
     name: "Tượng đá OOP",
     landmark: "🗿",
-    questionType: "coding",
+    questionType: "mixed",
     count: 2,
-    description: "Thiết kế lớp, kế thừa và đa hình cho bài toán nhỏ.",
+    description: "Khu tưởng niệm sắp khánh thành: lớp, kế thừa, đa hình.",
     title: "Thợ săn bug",
   },
   {
     name: "Kim tự tháp thuật toán",
     landmark: "🏛️",
-    questionType: "coding",
+    questionType: "mixed",
     count: 2,
-    description: "Giải bài sắp xếp, tìm kiếm với giới hạn thời gian chặt.",
+    description: "Kho thuốc mùa dịch: hai con trỏ và tìm kiếm nhị phân.",
   },
   {
     name: "Núi lửa trùm cuối",
     landmark: "🌋",
     questionType: "coding",
     count: 1,
-    description:
-      "Bài tổng hợp mọi kiến thức trên đảo. Vượt qua để làm chủ đảo!",
+    description: "Chuyến tàu cuối rời đảo: tìm đường khi dung nham đang lan.",
     title: "Chúa đảo C++",
   },
 ];
@@ -599,62 +640,69 @@ const SAMPLES: SampleSeed[] = [
     slug: "dao-kho-bau-cpp",
     title: "Đảo Kho Báu C++",
     description:
-      "Hành trình 8 chặng quanh hòn đảo C++: vượt qua từng chặng để mở chặng tiếp theo và nhận danh hiệu.",
-    opensIn: -3 * DAY,
-    examIn: -DAY,
-    durationMinutes: 7 * 24 * 60,
+      "Giải đấu 8 chặng quanh hòn đảo C++: tích điểm qua từng chặng, chỉ top cao nhất mỗi vòng được đi tiếp tới núi lửa trùm cuối.",
+    opensIn: -DAY,
+    examIn: DAY,
+    durationMinutes: treasureIslandSchedule(0).durationMinutes,
+    schedule: (now) => treasureIslandSchedule(now),
     participants: 215,
     profile: {
       type: "coding",
       format: "tournament",
-      level: "EASY",
+      level: "MEDIUM",
       topics: ["C++", "OOP", "Thuật toán"],
       goals: [
-        "Đi hết kiến thức C++ nền tảng theo từng chặng nhỏ",
-        "Vừa học vừa chơi: mỗi chặng là một dạng thử thách khác nhau",
+        "Giải các vụ việc đời thực bằng kiến thức C++",
+        "Khám nghiệm cảnh 3D, điền key, sửa lỗi và viết code",
       ],
-      audience: "Người mới học C++",
-      requirements: ["Vượt qua chặng trước mới mở chặng sau"],
+      audience: "Người đã học C++ cơ bản",
+      requirements: [
+        "Đăng ký trước giờ mở chặng 1",
+        "Có mặt đúng khung giờ của từng chặng",
+      ],
       sections: ISLAND_STAGES.map((stage) => ({
         title: stage.name,
         questionType: stage.questionType,
         count: stage.count,
       })),
-      rounds: [],
+      rounds: [
+        "Ngày 1 · Vòng loại: chặng 1–3 (chọn đáp án và điền key), lấy top 60",
+        "Ngày 2 · Bán kết: chặng 4–6 (điền key và viết code), lấy top 15",
+        "Ngày 3 · Chung kết: chặng 7–8 (thuật toán), xếp hạng chung cuộc",
+      ],
       rules: [
-        "Các chặng mở lần lượt trên bản đồ.",
-        "Mỗi chặng cần đạt từ 70% điểm để qua.",
-        "Được làm lại chặng chưa qua sau 30 phút.",
+        "Mỗi chặng mở trong một khung giờ cố định, vào thi một lần, mỗi bài nộp một lần.",
+        "Đồng hồ chặng chạy từ lúc bạn vào chặng và không quá giờ đóng chặng.",
+        "Hết giờ, bài đang mở được tự nộp theo bản lưu cuối; bài chưa mở nộp tính 0 điểm.",
+        "Cuối mỗi vòng, chỉ top cao nhất theo tổng điểm cả vòng được vào vòng sau.",
+        "Chuyển tab, dán code hay thoát toàn màn hình được ghi nhận để ban tổ chức xem xét.",
+        "Đảo Kho Báu C++ chỉ nhận bài viết bằng C++.",
       ],
       scoring: [
-        "Điểm hành trình là tổng điểm cao nhất của từng chặng.",
-        "Qua chặng có cờ danh hiệu sẽ nhận danh hiệu tương ứng.",
+        "Điểm chặng là tổng điểm các bài trong chặng (câu chọn đáp án và điền key tính theo số câu đúng, bài code theo số test đúng).",
+        "Điểm vòng là tổng điểm các chặng trong vòng; sang vòng mới tính lại từ 0.",
+        "Qua chặng có cờ danh hiệu sẽ nhận danh hiệu trong cuộc thi.",
       ],
       ranking: [
-        "Xếp theo số chặng đã qua, rồi tổng điểm.",
-        "Bằng nhau: ai về đích trước đứng trên.",
+        "Xếp hạng theo điểm vòng, bằng điểm thì ai làm nhanh hơn đứng trên.",
+        "Bằng cả điểm và thời gian thì cùng hạng; ở ranh giới top N thì cùng đi tiếp.",
       ],
       rewards: [
         {
-          kind: "xp",
-          title: "Đến 1.000 XP",
-          note: "50 XP mỗi chặng, thưởng thêm khi về đích",
+          kind: "badge",
+          title: "Chúa đảo C++",
+          note: "Danh hiệu trong cuộc thi khi vượt núi lửa",
         },
         {
           kind: "badge",
-          title: "Chúa đảo C++",
-          note: "Danh hiệu khi vượt núi lửa",
-        },
-        {
-          kind: "certificate",
-          title: "Chứng nhận",
-          note: "Hoàn thành cả 8 chặng",
+          title: "Tân thủ · Nhà thám hiểm · Thợ săn bug",
+          note: "Danh hiệu khi qua chặng 2, 4, 6",
         },
       ],
       organizer: "Code Carf",
       journey: {
         island: "Đảo Kho Báu C++",
-        currentStage: 3,
+        currentStage: 0,
         stages: ISLAND_STAGES,
       },
     },
@@ -930,9 +978,13 @@ function toIso(time: number) {
 
 /** Lịch của cuộc thi mẫu tính từ `now`; dùng chung cho giao diện và seed. */
 export function sampleSchedule(
-  seed: Pick<SampleSeed, "opensIn" | "examIn" | "durationMinutes">,
+  seed: Pick<SampleSeed, "opensIn" | "examIn" | "durationMinutes" | "schedule">,
   now: number,
 ) {
+  if (seed.schedule) {
+    const { startsAt, endsAt, examStartsAt, examEndsAt } = seed.schedule(now);
+    return { startsAt, endsAt, examStartsAt, examEndsAt };
+  }
   const exam = now + seed.examIn;
   return {
     startsAt: new Date(now + seed.opensIn),
@@ -995,6 +1047,50 @@ export function withProfile(contest: PublicContest): ShowcaseContest {
   };
 }
 
+/**
+ * Phần giới thiệu của cuộc thi theo chặng lấy từ cấu hình thật của ban tổ chức: vòng, số người
+ * đi tiếp và lịch, thay cho nội dung mẫu cố định.
+ */
+export function profileForStages(
+  profile: ContestProfile,
+  stages: {
+    number: number;
+    round: string;
+    advanceTop: number | null;
+    opensAt: string | null;
+    closesAt: string | null;
+  }[],
+): ContestProfile {
+  if (stages.length === 0) return profile;
+  const date = new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+  const rounds = [...new Set(stages.map((stage) => stage.round))].map(
+    (round) => {
+      const own = stages.filter((stage) => stage.round === round);
+      const first = own[0];
+      const last = own[own.length - 1];
+      const top = last.advanceTop;
+      return [
+        `${round}: chặng ${first.number}${first === last ? "" : `–${last.number}`}`,
+        first.opensAt ? `từ ${date.format(new Date(first.opensAt))}` : "",
+        last === stages[stages.length - 1]
+          ? "xếp hạng chung cuộc"
+          : top
+            ? `lấy top ${top}`
+            : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+    },
+  );
+  return { ...profile, rounds };
+}
+
 export function questionCount(contest: ShowcaseContest) {
   return contest.profile.sections.reduce((sum, s) => sum + s.count, 0);
 }
@@ -1008,26 +1104,49 @@ export function formatDuration(minutes: number) {
 }
 
 /**
- * Bản đồ hành trình theo tiến độ thật của thí sinh: `stages` là các chặng có đề (số chặng và
- * thời gian làm), `current` là chặng đang làm, null khi đã xong mọi chặng có đề.
+ * Bản đồ hành trình theo tình trạng thật: `stages` là các chặng có đề (lịch, trạng thái và kết
+ * quả của người xem). Chặng hiện tại trên bản đồ là chặng đầu tiên chưa đi tiếp được.
  */
 export function journeyForLearner(
   journey: ContestJourney,
-  stages: { number: number; durationMinutes: number }[],
-  current: number | null,
+  stages: ({
+    number: number;
+    durationMinutes: number;
+    name?: string;
+    count?: number;
+  } & Partial<Omit<JourneyLiveStage, "status">> & {
+      status?: JourneyStageStatus;
+    })[],
 ): ContestJourney {
   if (stages.length === 0) return journey;
-  const last = Math.max(...stages.map((stage) => stage.number));
+  const merged = journey.stages.map((stage, index) => {
+    const real = stages.find((item) => item.number === index + 1);
+    if (!real) return stage;
+    return {
+      ...stage,
+      minutes: real.durationMinutes,
+      name: real.name ?? stage.name,
+      count: real.count ?? stage.count,
+      live: real.status
+        ? {
+            status: real.status,
+            round: real.round ?? "",
+            opensAt: real.opensAt ?? null,
+            closesAt: real.closesAt ?? null,
+            advanceTop: real.advanceTop ?? null,
+            finalized: real.finalized ?? false,
+            result: real.result ?? null,
+          }
+        : undefined,
+    };
+  });
+  const reached = merged.findIndex(
+    (stage) =>
+      stage.live?.status !== "passed" && stage.live?.status !== "completed",
+  );
   return {
     ...journey,
-    currentStage: Math.min(
-      (current ?? last + 1) - 1,
-      journey.stages.length - 1,
-    ),
-    stages: journey.stages.map((stage, index) => ({
-      ...stage,
-      minutes: stages.find((item) => item.number === index + 1)
-        ?.durationMinutes,
-    })),
+    currentStage: reached === -1 ? merged.length - 1 : reached,
+    stages: merged,
   };
 }

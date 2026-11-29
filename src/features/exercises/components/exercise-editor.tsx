@@ -30,6 +30,8 @@ import {
   type CategoryOption,
   type MetaValue,
 } from "@/features/library/components/meta-fields";
+import { saveContestExerciseAction } from "@/features/admin/contest-actions";
+import { keyMask } from "@/features/quiz/keys";
 import { saveExerciseAction } from "../authoring-actions";
 
 type TestRow = {
@@ -44,6 +46,7 @@ type QuestionRow = {
   prompt: string;
   options: string[];
   answer: number;
+  keys: string[];
   explanation: string;
 };
 type Initial = {
@@ -54,6 +57,7 @@ type Initial = {
     prompt: string;
     options: string[];
     answer: number;
+    keys?: string[];
     explanation: string;
   }[];
   title: string;
@@ -104,7 +108,14 @@ const PROMPT_PLACEHOLDERS: Record<ExerciseKindKey, string> = {
 };
 
 function newQuestion(key: string): QuestionRow {
-  return { key, prompt: "", options: ["", ""], answer: 0, explanation: "" };
+  return {
+    key,
+    prompt: "",
+    options: ["", ""],
+    answer: 0,
+    keys: [],
+    explanation: "",
+  };
 }
 
 const difficulties = [
@@ -135,12 +146,15 @@ export function ExerciseEditor({
   roomId,
   exercise,
   library,
+  contest,
 }: {
   pathSlug?: string;
   roomId?: string;
   exercise?: Initial;
   /** Danh mục và phân loại hiện tại khi soạn trong kho tài liệu. */
   library?: { categories: CategoryOption[]; meta: MetaValue };
+  /** Soạn đề cho một chặng thi (chỉ ban tổ chức): không có tự luận, không gắn kho tài liệu. */
+  contest?: { stageId: string; back: string };
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(exercise?.title ?? "");
@@ -167,6 +181,7 @@ export function ExerciseEditor({
       ? exercise.quizQuestions.map((question, index) => ({
           key: `q-${index}`,
           ...question,
+          keys: question.keys ?? [],
         }))
       : [newQuestion("q-0")],
   );
@@ -178,7 +193,10 @@ export function ExerciseEditor({
   const nextKey = useRef(tests.length);
   const inFlight = useRef(false);
   const request = useRef<{ fingerprint: string; id: string } | null>(null);
-  const inLibrary = !pathSlug || !roomId;
+  const inLibrary = !contest && (!pathSlug || !roomId);
+  const kinds = contest
+    ? KINDS.filter((item) => item.value !== "HANDWRITTEN")
+    : KINDS;
   const [meta, setMeta] = useState<MetaValue>(
     library?.meta ?? {
       categoryId: null,
@@ -187,9 +205,11 @@ export function ExerciseEditor({
       visibility: "PRIVATE",
     },
   );
-  const back = inLibrary
-    ? "/gv/library"
-    : `/gv/paths/${pathSlug}/rooms/${roomId}`;
+  const back = contest
+    ? contest.back
+    : inLibrary
+      ? "/gv/library"
+      : `/gv/paths/${pathSlug}/rooms/${roomId}`;
 
   function addTest() {
     const key = `row-${nextKey.current++}`;
@@ -222,8 +242,9 @@ export function ExerciseEditor({
         ...base,
         questions: questions.map((question) => ({
           prompt: question.prompt,
-          options: question.options,
-          answer: question.answer,
+          options: question.keys.length ? [] : question.options,
+          answer: question.keys.length ? 0 : question.answer,
+          keys: question.keys,
           explanation: question.explanation,
         })),
       };
@@ -264,6 +285,22 @@ export function ExerciseEditor({
       const fingerprint = JSON.stringify(parsed.data);
       if (request.current?.fingerprint !== fingerprint)
         request.current = { fingerprint, id: crypto.randomUUID() };
+      if (contest) {
+        const saved = await saveContestExerciseAction({
+          ...parsed.data,
+          stageId: contest.stageId,
+          exerciseId: exercise?.id ?? null,
+          requestId: request.current.id,
+        });
+        if (saved.error) {
+          setError(saved.error);
+          return;
+        }
+        router.push(back);
+        router.refresh();
+        navigating = true;
+        return;
+      }
       const target = exercise
         ? { exerciseId: exercise.id }
         : { requestId: request.current.id };
@@ -304,8 +341,13 @@ export function ExerciseEditor({
           <legend className="text-sm font-semibold">
             Loại bài tập <span className="text-destructive">*</span>
           </legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {KINDS.map((item) => {
+          <div
+            className={cn(
+              "grid gap-3",
+              contest ? "sm:grid-cols-2" : "sm:grid-cols-3",
+            )}
+          >
+            {kinds.map((item) => {
               const selected = kind === item.value;
               return (
                 <label
@@ -437,7 +479,8 @@ export function ExerciseEditor({
           </div>
           <div className="space-y-2">
             <label htmlFor="exercise-points" className="text-sm font-semibold">
-              Điểm (XP) <span className="text-destructive">*</span>
+              {contest ? "Điểm tối đa" : "Điểm (XP)"}{" "}
+              <span className="text-destructive">*</span>
             </label>
             <input
               id="exercise-points"
@@ -579,102 +622,169 @@ export function ExerciseEditor({
                     <legend className="sr-only">
                       Đáp án của câu {index + 1}
                     </legend>
-                    {question.options.map((option, optionIndex) => {
-                      const correct = question.answer === optionIndex;
-                      const letter = String.fromCharCode(65 + optionIndex);
-                      return (
-                        <div
-                          key={optionIndex}
-                          className={cn(
-                            "flex items-center gap-2 rounded-lg border p-1.5 pl-2",
-                            correct && "border-success bg-success/5",
-                          )}
-                        >
-                          <label className="flex cursor-pointer items-center">
-                            <input
-                              type="radio"
-                              name={`${question.key}-answer`}
-                              checked={correct}
-                              onChange={() =>
-                                changeQuestion(question.key, {
-                                  answer: optionIndex,
-                                })
-                              }
-                              className="sr-only"
-                            />
-                            <span
-                              className={cn(
-                                "grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold",
-                                correct
-                                  ? "border-success bg-success text-success-foreground"
-                                  : "border-border text-muted-foreground",
-                              )}
-                            >
-                              {correct ? (
-                                <CircleCheck aria-hidden className="size-4" />
-                              ) : (
-                                letter
-                              )}
-                            </span>
-                            <span className="sr-only">
-                              Đánh dấu đáp án {letter} là đúng
-                            </span>
-                          </label>
-                          <input
-                            aria-label={`Đáp án ${letter} của câu ${index + 1}`}
-                            value={option}
-                            onChange={(e) =>
+                    {contest && (
+                      <div
+                        role="group"
+                        aria-label={`Kiểu câu ${index + 1}`}
+                        className="flex w-fit gap-1 rounded-lg bg-muted/60 p-1 text-xs font-semibold"
+                      >
+                        {["Chọn đáp án", "Điền key"].map((label, mode) => (
+                          <button
+                            key={label}
+                            type="button"
+                            aria-pressed={question.keys.length > 0 === !!mode}
+                            onClick={() =>
                               changeQuestion(question.key, {
-                                options: question.options.map((value, i) =>
-                                  i === optionIndex ? e.target.value : value,
-                                ),
+                                keys: mode
+                                  ? question.keys.length
+                                    ? question.keys
+                                    : [""]
+                                  : [],
+                                options:
+                                  mode || question.options.length >= 2
+                                    ? question.options
+                                    : ["", ""],
                               })
                             }
-                            placeholder={`Đáp án ${letter}`}
-                            className="h-9 min-w-0 flex-1 rounded-md bg-transparent px-2 text-sm focus-visible:outline-2"
-                          />
+                            className={cn(
+                              "rounded-md px-3 py-1.5",
+                              question.keys.length > 0 === !!mode &&
+                                "bg-background text-primary shadow-xs",
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {question.keys.length > 0 ? (
+                      <div className="space-y-1.5">
+                        <input
+                          aria-label={`Key của câu ${index + 1}`}
+                          value={question.keys[0]}
+                          onChange={(e) =>
+                            changeQuestion(question.key, {
+                              keys: [e.target.value, ...question.keys.slice(1)],
+                            })
+                          }
+                          placeholder="Key đúng, ví dụ: a * b"
+                          className="h-10 w-full rounded-lg border-2 border-success bg-success/5 px-3 font-mono text-sm"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Thí sinh thấy:{" "}
+                          <span className="font-mono">
+                            {keyMask(question.keys) || "(chưa có key)"}
+                          </span>{" "}
+                          · không phân biệt hoa thường và khoảng trắng
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {question.options.map((option, optionIndex) => {
+                          const correct = question.answer === optionIndex;
+                          const letter = String.fromCharCode(65 + optionIndex);
+                          return (
+                            <div
+                              key={optionIndex}
+                              className={cn(
+                                "flex items-center gap-2 rounded-lg border p-1.5 pl-2",
+                                correct && "border-success bg-success/5",
+                              )}
+                            >
+                              <label className="flex cursor-pointer items-center">
+                                <input
+                                  type="radio"
+                                  name={`${question.key}-answer`}
+                                  checked={correct}
+                                  onChange={() =>
+                                    changeQuestion(question.key, {
+                                      answer: optionIndex,
+                                    })
+                                  }
+                                  className="sr-only"
+                                />
+                                <span
+                                  className={cn(
+                                    "grid size-6 place-items-center rounded-full border-2 text-[11px] font-bold",
+                                    correct
+                                      ? "border-success bg-success text-success-foreground"
+                                      : "border-border text-muted-foreground",
+                                  )}
+                                >
+                                  {correct ? (
+                                    <CircleCheck
+                                      aria-hidden
+                                      className="size-4"
+                                    />
+                                  ) : (
+                                    letter
+                                  )}
+                                </span>
+                                <span className="sr-only">
+                                  Đánh dấu đáp án {letter} là đúng
+                                </span>
+                              </label>
+                              <input
+                                aria-label={`Đáp án ${letter} của câu ${index + 1}`}
+                                value={option}
+                                onChange={(e) =>
+                                  changeQuestion(question.key, {
+                                    options: question.options.map((value, i) =>
+                                      i === optionIndex
+                                        ? e.target.value
+                                        : value,
+                                    ),
+                                  })
+                                }
+                                placeholder={`Đáp án ${letter}`}
+                                className="h-9 min-w-0 flex-1 rounded-md bg-transparent px-2 text-sm focus-visible:outline-2"
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={question.options.length <= 2}
+                                aria-label={`Xóa đáp án ${letter} của câu ${index + 1}`}
+                                onClick={() =>
+                                  changeQuestion(question.key, {
+                                    options: question.options.filter(
+                                      (_, i) => i !== optionIndex,
+                                    ),
+                                    answer:
+                                      question.answer === optionIndex
+                                        ? 0
+                                        : question.answer > optionIndex
+                                          ? question.answer - 1
+                                          : question.answer,
+                                  })
+                                }
+                              >
+                                <Trash2 className="size-3.5" aria-hidden />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                        <div className="flex flex-wrap items-center gap-3">
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            disabled={question.options.length <= 2}
-                            aria-label={`Xóa đáp án ${letter} của câu ${index + 1}`}
+                            disabled={
+                              question.options.length >= MAX_QUIZ_OPTIONS
+                            }
                             onClick={() =>
                               changeQuestion(question.key, {
-                                options: question.options.filter(
-                                  (_, i) => i !== optionIndex,
-                                ),
-                                answer:
-                                  question.answer === optionIndex
-                                    ? 0
-                                    : question.answer > optionIndex
-                                      ? question.answer - 1
-                                      : question.answer,
+                                options: [...question.options, ""],
                               })
                             }
+                            className="text-primary"
                           >
-                            <Trash2 className="size-3.5" aria-hidden />
+                            <Plus className="size-3.5" aria-hidden />
+                            Thêm đáp án
                           </Button>
                         </div>
-                      );
-                    })}
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={question.options.length >= MAX_QUIZ_OPTIONS}
-                        onClick={() =>
-                          changeQuestion(question.key, {
-                            options: [...question.options, ""],
-                          })
-                        }
-                        className="text-primary"
-                      >
-                        <Plus className="size-3.5" aria-hidden />
-                        Thêm đáp án
-                      </Button>
-                    </div>
+                      </>
+                    )}
                     <label className="sr-only" htmlFor={`${question.key}-e`}>
                       Giải thích câu {index + 1}
                     </label>

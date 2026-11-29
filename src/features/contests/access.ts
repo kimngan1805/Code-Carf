@@ -65,6 +65,7 @@ export type AttemptParticipant = {
   deadlineAt: Date | null;
   finishedAt: Date | null;
   faceVerifiedAt: Date | null;
+  disqualifiedAt?: Date | null;
 };
 
 export function assertCanStart(
@@ -76,6 +77,12 @@ export function assertCanStart(
       403,
       "NOT_REGISTERED",
       "Bạn cần đăng ký trước khi bắt đầu làm bài.",
+    );
+  if (participant.disqualifiedAt)
+    throw new AppError(
+      403,
+      "DISQUALIFIED",
+      "Ban tổ chức đã truất quyền thi của bạn.",
     );
   if (participant.finishedAt)
     throw new AppError(403, "CONTEST_FINISHED", "Bạn đã kết thúc lượt thi.");

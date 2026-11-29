@@ -187,7 +187,9 @@ export default async function ContestsPage({
                 </div>
               </dl>
               <p className="mt-3 text-sm text-muted-foreground">
-                Làm bài: {contest.durationMinutes} phút từ khi bắt đầu.
+                {contest._count.stages > 0
+                  ? `Thi ${contest._count.stages} chặng, mỗi chặng có khung giờ và đồng hồ riêng.`
+                  : `Làm bài: ${contest.durationMinutes} phút từ khi bắt đầu.`}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Giờ thi: {formatContestDate(contest.examStartsAt)} →{" "}

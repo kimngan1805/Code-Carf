@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_KEY_LENGTH } from "../quiz/keys";
 
 export const MAX_TEST_CASES = 50;
 const MAX_IO_LENGTH = 10000;
@@ -96,12 +97,22 @@ export const quizQuestionSchema = z
           .min(1, "Đáp án không được để trống.")
           .max(500, "Mỗi đáp án tối đa 500 ký tự."),
       )
-      .min(2, "Mỗi câu cần ít nhất 2 đáp án.")
       .max(MAX_QUIZ_OPTIONS, `Mỗi câu tối đa ${MAX_QUIZ_OPTIONS} đáp án.`),
     answer: z
       .number("Vui lòng chọn đáp án đúng.")
       .int("Vui lòng chọn đáp án đúng.")
       .min(0, "Vui lòng chọn đáp án đúng."),
+    /** Có key thì là câu điền key (chỉ trong đề thi), không cần đáp án để chọn. */
+    keys: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, "Vui lòng nhập key.")
+          .max(MAX_KEY_LENGTH, `Key tối đa ${MAX_KEY_LENGTH} ký tự.`),
+      )
+      .max(5)
+      .default([]),
     explanation: z
       .string()
       .trim()
@@ -109,10 +120,20 @@ export const quizQuestionSchema = z
       .default(""),
   })
   .strict()
-  .refine((question) => question.answer < question.options.length, {
-    message: "Vui lòng chọn đáp án đúng.",
-    path: ["answer"],
-  });
+  .refine(
+    (question) => question.keys.length > 0 || question.options.length >= 2,
+    { message: "Mỗi câu cần ít nhất 2 đáp án.", path: ["options"] },
+  )
+  .refine(
+    (question) =>
+      question.keys.length > 0 || question.answer < question.options.length,
+    { message: "Vui lòng chọn đáp án đúng.", path: ["answer"] },
+  );
+
+/** Câu điền key chỉ làm được trong phòng thi, nên bài học và kho tài liệu không nhận. */
+export const hasKeys = (input: ExerciseFields) =>
+  input.kind === "QUIZ" &&
+  input.questions.some((question) => question.keys.length > 0);
 
 const quizExerciseSchema = z
   .object({

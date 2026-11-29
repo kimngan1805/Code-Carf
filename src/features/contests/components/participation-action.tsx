@@ -25,6 +25,7 @@ export function ParticipationAction({
   attemptStarted,
   attemptExpired,
   durationMinutes,
+  stage = null,
 }: {
   slug: string;
   phase: ContestPhase;
@@ -36,6 +37,14 @@ export function ParticipationAction({
   attemptStarted: boolean;
   attemptExpired: boolean;
   durationMinutes: number;
+  /**
+   * Cuộc thi đấu loại theo chặng: chặng đang mở cho thí sinh (null khi không có), kèm ghi chú
+   * khi chưa vào được (vd. "Chặng 2 mở lúc 20:00"). Bỏ trống với cuộc thi thường.
+   */
+  stage?: {
+    open: { number: number; minutes: number } | null;
+    note: string;
+  } | null;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -48,7 +57,8 @@ export function ParticipationAction({
     !finished &&
     !attemptExpired &&
     examPhase === "live" &&
-    !needsFaceCheck;
+    !needsFaceCheck &&
+    (!stage || !!stage.open);
   // Nút "Vào thi chặng này" trên bản đồ mở cùng hộp thoại toàn màn hình như nút ở đây.
   useEffect(() => {
     if (!canEnter) return;
@@ -60,17 +70,22 @@ export function ParticipationAction({
     window.addEventListener(CONTEST_ENTRY_REQUEST, open);
     return () => window.removeEventListener(CONTEST_ENTRY_REQUEST, open);
   }, [canEnter]);
-  async function register() {
+  async function register(method: "POST" | "DELETE" = "POST") {
     setPending(true);
     setError("");
     try {
       const response = await fetch(
         `/api/contests/${encodeURIComponent(slug)}/registration`,
-        { method: "POST" },
+        { method },
       );
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error?.message ?? "Không thể đăng ký cuộc thi.");
+        throw new Error(
+          result.error?.message ??
+            (method === "POST"
+              ? "Không thể đăng ký cuộc thi."
+              : "Chưa thể hủy đăng ký."),
+        );
       router.refresh();
     } catch (error) {
       setError(
@@ -129,6 +144,8 @@ export function ParticipationAction({
         Chỉ tài khoản học viên được đăng ký và vào thi.
       </p>
     );
+  // Thể thức đấu loại: kết quả từng chặng hiện ngay trên bản đồ và bảng xếp hạng chặng.
+  if (stage && (finished || attemptExpired)) return null;
   if (finished || attemptExpired)
     return (
       <Button asChild className="w-full">
@@ -152,6 +169,20 @@ export function ParticipationAction({
             <CheckCircle2 className="size-4" aria-hidden />
             Bạn đã đăng ký
           </p>
+          {phase === "live" && !attemptStarted && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                if (window.confirm("Hủy đăng ký tham gia cuộc thi?"))
+                  void register("DELETE");
+              }}
+              className="w-full text-muted-foreground"
+            >
+              Hủy đăng ký
+            </Button>
+          )}
           {examPhase !== "live" ? (
             <Button disabled className="w-full">
               {examPhase === "upcoming"
@@ -159,6 +190,10 @@ export function ParticipationAction({
                 : examPhase === "ended"
                   ? "Đã đóng làm bài"
                   : "Chưa có lịch thi"}
+            </Button>
+          ) : stage && !stage.open ? (
+            <Button disabled className="w-full whitespace-normal">
+              {stage.note}
             </Button>
           ) : needsFaceCheck ? (
             <p className="rounded-xl bg-warning/10 p-3 text-sm text-warning">
@@ -173,7 +208,9 @@ export function ParticipationAction({
               className="w-full"
             >
               <LogIn className="size-4" aria-hidden />
-              Tiếp tục làm bài
+              {stage?.open
+                ? `Vào thi chặng ${stage.open.number}`
+                : "Tiếp tục làm bài"}
             </Button>
           ) : (
             <>
@@ -185,18 +222,26 @@ export function ParticipationAction({
                 disabled={pending}
                 className="w-full"
               >
-                {pending ? "Đang bắt đầu..." : "Bắt đầu làm bài"}
+                {pending
+                  ? "Đang bắt đầu..."
+                  : stage?.open
+                    ? `Vào thi chặng ${stage.open.number}`
+                    : "Bắt đầu làm bài"}
               </Button>
               <p className="text-xs leading-5 text-muted-foreground">
-                Bạn có tối đa {durationMinutes} phút từ khi bắt đầu và phải kết
-                thúc trước giờ đóng làm bài chung. Tải lại trang không đặt lại
-                thời gian.
+                {stage?.open
+                  ? `Bạn có ${stage.open.minutes} phút từ lúc vào chặng, không quá giờ đóng chặng. Mỗi bài chỉ nộp một lần; tải lại trang không đặt lại thời gian.`
+                  : `Bạn có tối đa ${durationMinutes} phút từ khi bắt đầu và phải kết thúc trước giờ đóng làm bài chung. Tải lại trang không đặt lại thời gian.`}
               </p>
             </>
           )}
         </>
       ) : (
-        <Button onClick={register} disabled={pending} className="w-full">
+        <Button
+          onClick={() => register()}
+          disabled={pending}
+          className="w-full"
+        >
           {pending ? "Đang đăng ký..." : "Đăng ký tham gia"}
         </Button>
       )}

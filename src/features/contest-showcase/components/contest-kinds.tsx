@@ -104,7 +104,9 @@ function CardMeta({ contest }: { contest: ShowcaseContest }) {
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <Clock3 aria-hidden className="size-3.5" />
-        {formatDuration(contest.durationMinutes)}
+        {contest.profile.journey
+          ? `${contest.profile.journey.stages.length} chặng`
+          : formatDuration(contest.durationMinutes)}
       </span>
       <span className="inline-flex items-center gap-1">
         <ListChecks aria-hidden className="size-3.5" />

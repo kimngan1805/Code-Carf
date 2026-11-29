@@ -1,4 +1,5 @@
 import { ContestStatus, NotificationType } from "@prisma/client";
+import { VISIBLE_CONTESTS } from "@/features/contests/visibility";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import {
@@ -174,6 +175,7 @@ export function findUpcomingContestsForReminders(now: Date, windowEnd: Date) {
   return db.contest.findMany({
     where: {
       status: ContestStatus.PUBLISHED,
+      ...(VISIBLE_CONTESTS ? { slug: { in: [...VISIBLE_CONTESTS] } } : {}),
       examStartsAt: { gt: now, lte: windowEnd },
       OR: [{ examEndsAt: null }, { examEndsAt: { gt: now } }],
     },

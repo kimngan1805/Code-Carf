@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clock3, FileCode2, Send, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { languages, type SolutionLanguage } from "../languages";
+import { contestLanguages, type SolutionLanguage } from "../languages";
 import { cn } from "@/lib/utils";
 import type {
   ContestSubmissionResult,
@@ -23,6 +23,12 @@ import { ContestSubmissionDialog } from "./contest-submission-dialog";
 import { useContestEvents } from "@/features/proctoring/components/use-contest-events";
 import { ProctoringNotice } from "@/features/proctoring/components/proctoring-notice";
 import { exitExamFullscreen } from "../fullscreen";
+import { RoomMarkdown } from "@/features/rooms/components/room-markdown";
+import { promptMarkdown } from "../code-blocks";
+import { ContestScene } from "../scenes/contest-scene";
+import { quizSummary } from "../quiz-summary";
+import { splitScene } from "../scenes/scene-tag";
+import { ContestQuizPanel } from "./contest-quiz-panel";
 
 const CodeEditor = dynamic(
   () =>
@@ -58,7 +64,8 @@ function SolutionPanel({
   onSubmitted: (result: ContestSubmissionResult) => void;
   onSnapshot: (snapshot: ContestDraftInput) => void;
 }) {
-  const [language, setLanguage] = useState<SolutionLanguage>("python");
+  const languages = contestLanguages(data.contest.slug);
+  const [language, setLanguage] = useState<SolutionLanguage>(languages[0].id);
   const selected = languages.find((item) => item.id === language)!;
   const { source, setSource } = useLocalDraft(
     draftKey(data.userId, data.contest.id, exercise.id, language),
@@ -313,6 +320,7 @@ export function ContestWorkspace({ data }: { data: ContestWorkspaceData }) {
     return () => window.clearTimeout(timeout);
   }, [stageTimeUp, stageFinalized, detailUrl, router]);
   const exercise = data.exercises.find((item) => item.id === selectedId);
+  const brief = splitScene(exercise?.prompt ?? "");
   function recordResult(result: ContestSubmissionResult) {
     setProgress(result.progress);
     if (result.stageFinished) setFinishedStage(result.stageFinished);
@@ -402,7 +410,14 @@ export function ContestWorkspace({ data }: { data: ContestWorkspaceData }) {
           {remaining <= 0
             ? "Đã hết thời gian làm bài. Không thể nộp thêm bài mới."
             : "Lượt thi không còn khả dụng. Vui lòng kiểm tra lại ở trang chi tiết."}{" "}
-          Bản nháp vẫn được giữ trên trình duyệt.
+          Bản nháp vẫn được giữ trên trình duyệt.{" "}
+          <button
+            type="button"
+            onClick={() => router.replace(detailUrl)}
+            className="font-semibold underline underline-offset-4"
+          >
+            Về trang cuộc thi
+          </button>
         </p>
       )}
       {clock.connectionLost && (
@@ -450,7 +465,20 @@ export function ContestWorkspace({ data }: { data: ContestWorkspaceData }) {
               </button>
             ))}
           </nav>
-          <div className="grid items-start gap-5 xl:grid-cols-2">
+          <div
+            className={cn(
+              "grid items-start gap-5",
+              exercise.kind === "QUIZ" && !brief.scene
+                ? "mx-auto max-w-4xl"
+                : "xl:grid-cols-2",
+            )}
+          >
+            {brief.scene && (
+              // Cảnh đứng yên bên trái khi cuộn câu hỏi, để vừa đọc vừa đối chiếu.
+              <div className="min-w-0 xl:sticky xl:top-4 xl:row-span-2">
+                <ContestScene key={exercise.id} name={brief.scene} />
+              </div>
+            )}
             <section className="min-w-0 rounded-2xl border bg-background p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="break-words text-xl font-bold text-primary">
@@ -461,12 +489,20 @@ export function ContestWorkspace({ data }: { data: ContestWorkspaceData }) {
                   {exercise.points}đ
                 </span>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Thời gian: {exercise.timeLimitMs} ms · Bộ nhớ:{" "}
-                {Math.round(exercise.memoryLimitKb / 1024)} MB
-              </p>
-              <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-7">
-                {exercise.prompt}
+              {exercise.kind === "QUIZ" ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {quizSummary(exercise.quizQuestions)} · chỉ nộp một lần
+                </p>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Thời gian: {exercise.timeLimitMs} ms · Bộ nhớ:{" "}
+                  {Math.round(exercise.memoryLimitKb / 1024)} MB
+                </p>
+              )}
+              <div className="mt-6 text-sm leading-7">
+                <RoomMarkdown
+                  content={promptMarkdown(brief.text, exercise.kind === "QUIZ")}
+                />
               </div>
               {exercise.testCases.length > 0 && (
                 <div className="mt-6 space-y-4">
@@ -502,20 +538,25 @@ export function ContestWorkspace({ data }: { data: ContestWorkspaceData }) {
                 </div>
               )}
             </section>
-            <SolutionPanel
-              key={exercise.id}
-              exercise={exercise}
-              data={data}
-              closed={closed || submittedExerciseIds.includes(exercise.id)}
-              submitted={submittedExerciseIds.includes(exercise.id)}
-              isLast={
-                data.exercises.filter(
-                  (item) => !submittedExerciseIds.includes(item.id),
-                ).length <= 1
-              }
-              onSubmitted={recordResult}
-              onSnapshot={serverDraft.update}
-            />
+            {(() => {
+              const panel = {
+                exercise,
+                data,
+                closed: closed || submittedExerciseIds.includes(exercise.id),
+                submitted: submittedExerciseIds.includes(exercise.id),
+                isLast:
+                  data.exercises.filter(
+                    (item) => !submittedExerciseIds.includes(item.id),
+                  ).length <= 1,
+                onSubmitted: recordResult,
+                onSnapshot: serverDraft.update,
+              };
+              return exercise.kind === "QUIZ" ? (
+                <ContestQuizPanel key={exercise.id} {...panel} />
+              ) : (
+                <SolutionPanel key={exercise.id} {...panel} />
+              );
+            })()}
           </div>
         </>
       )}

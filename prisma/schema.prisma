@@ -61,6 +61,10 @@ enum NotificationType {
   CONTEST_UPCOMING
   SUBMISSION_RESULT
   REPORT_RESOLVED
+  /// Kết quả một chặng thi đấu loại: đi tiếp hay dừng lại.
+  CONTEST_STAGE_RESULT
+  /// Thông báo của ban tổ chức gửi tới thí sinh.
+  CONTEST_ANNOUNCEMENT
 }
 
 /// PENDING: chờ chấm. RUNNING: đang chạy test case. NEEDS_REVIEW: bài viết tay AI đã chấm sơ bộ, chờ grader duyệt.
@@ -166,12 +170,13 @@ model User {
   assignedContests     ContestGrader[]
   contestEntries       ContestParticipant[]
   contestStageAttempts ContestStageAttempt[]
+  contestStageResults  ContestStageResult[]
   proctoringEvents     ProctoringEvent[]
   exerciseReports      ExerciseReport[]
   handledReports       ExerciseReport[]      @relation("ReportHandler")
   notifications        Notification[]
   passwordResetToken   PasswordResetToken?
-  createdExercises     Exercise[]           @relation("ExerciseCreator")
+  createdExercises     Exercise[]            @relation("ExerciseCreator")
   libraryLectures      LibraryLecture[]
   libraryCategories    LibraryCategory[]
 
@@ -486,6 +491,8 @@ model QuizQuestion {
   options     String[]
   /// Vị trí đáp án đúng trong `options`.
   answer      Int
+  /// Câu điền key (chỉ trong đề thi): các key được chấp nhận, key đầu quyết định số ô trống.
+  keys        String[] @default([])
   /// Giải thích hiện cho học viên sau khi nộp.
   explanation String   @default("")
 
@@ -587,10 +594,26 @@ model Contest {
   xpEvents           XpEvent[]
   proctoringEvents   ProctoringEvent[]
   stages             ContestStage[]
+  logs               ContestLog[]
   createdAt          DateTime             @default(now())
 }
 
-/// Cuộc thi theo hành trình: đề chia thành các chặng làm lần lượt, mỗi chặng có đồng hồ riêng.
+/// Nhật ký thao tác của ban tổ chức (xuất bản, mở/chốt chặng, truất quyền...).
+model ContestLog {
+  id        String   @id @default(cuid())
+  contestId String
+  contest   Contest  @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  /// Tên người thao tác tại thời điểm đó; "Hệ thống" khi tự động.
+  actor     String
+  action    String
+  createdAt DateTime @default(now())
+
+  @@index([contestId, createdAt(sort: Desc)])
+}
+
+/// Cuộc thi theo hành trình, thể thức đấu loại: mỗi chặng mở trong một khung giờ chung,
+/// thí sinh làm một lần với đồng hồ riêng; hết khung giờ thì chốt bảng xếp hạng chặng và
+/// chỉ người đi tiếp mới vào được chặng sau.
 model ContestStage {
   id              String                @id @default(cuid())
   contestId       String
@@ -598,13 +621,46 @@ model ContestStage {
   /// Số chặng hiển thị cho thí sinh (vd. 4 = "Chặng 4"); các chặng xếp theo số này.
   number          Int
   name            String
+  /// Vòng của chặng, vd. "Vòng loại", "Bán kết", "Chung kết".
+  round           String                @default("")
   /// Số bài liên tiếp (theo ContestExercise.position) thuộc chặng.
   exerciseCount   Int
-  /// Thời gian làm chặng, tính từ lúc thí sinh vào chặng; độc lập với lịch mở cuộc thi.
+  /// Thời gian làm chặng, tính từ lúc thí sinh vào chặng (không vượt quá giờ đóng chặng).
   durationMinutes Int
+  /// Khung giờ chung: chỉ vào chặng trong khoảng [opensAt, closesAt).
+  opensAt         DateTime?
+  closesAt        DateTime?
+  /// Lấy top N vào chặng sau; null = mọi người đủ điều kiện đều đi tiếp.
+  advanceTop      Int?
+  /// Lúc chốt kết quả chặng; đã chốt thì không đổi top N hay khung giờ nữa.
+  finalizedAt     DateTime?
   attempts        ContestStageAttempt[]
+  results         ContestStageResult[]
 
   @@unique([contestId, number])
+}
+
+/// Kết quả đã chốt của một thí sinh ở một chặng (mọi người đủ điều kiện vào chặng đó).
+model ContestStageResult {
+  stageId     String
+  stage       ContestStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Tổng điểm (thang 100 mỗi bài) các bài của chặng.
+  score       Int
+  /// Thời gian làm chặng (ms) từ lúc vào đến bài nộp cuối; null khi không vào thi.
+  timeMs      Int?
+  /// Hạng trong chặng; bằng điểm và bằng thời gian thì cùng hạng.
+  rank        Int
+  entered     Boolean
+  advanced    Boolean
+  /// Điểm và thời gian cộng dồn từ đầu vòng đến hết chặng này; dùng để xếp hạng và lấy top N.
+  totalScore  Int          @default(0)
+  totalTimeMs Int?
+
+  @@id([stageId, userId])
+  @@index([stageId, rank])
+  @@index([userId])
 }
 
 /// Mốc thời gian của một thí sinh ở một chặng; tạo khi thí sinh vào chặng lần đầu.
@@ -647,22 +703,25 @@ model ContestGrader {
 
 /// Thí sinh tham gia một cuộc thi; score/penalty được cập nhật khi chấm để xếp hạng nhanh.
 model ContestParticipant {
-  contestId        String
-  userId           String
-  contest          Contest       @relation(fields: [contestId], references: [id], onDelete: Cascade)
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  joinedAt         DateTime      @default(now())
-  startedAt        DateTime?
-  deadlineAt       DateTime?
-  finishedAt       DateTime?
-  score            Int           @default(0)
-  penaltyMinutes   Int           @default(0)
+  contestId          String
+  userId             String
+  contest            Contest       @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt           DateTime      @default(now())
+  startedAt          DateTime?
+  deadlineAt         DateTime?
+  finishedAt         DateTime?
+  score              Int           @default(0)
+  penaltyMinutes     Int           @default(0)
   /// Ảnh khuôn mặt tham chiếu chụp lúc vào thi, dùng để so khớp.
-  faceReferenceUrl String?
-  faceVerifiedAt   DateTime?
-  violationCount   Int           @default(0)
-  flaggedAt        DateTime?
-  draft            ContestDraft?
+  faceReferenceUrl   String?
+  faceVerifiedAt     DateTime?
+  violationCount     Int           @default(0)
+  flaggedAt          DateTime?
+  /// Ban tổ chức truất quyền thi; lý do hiện cho thí sinh.
+  disqualifiedAt     DateTime?
+  disqualifiedReason String?
+  draft              ContestDraft?
 
   @@id([contestId, userId])
   @@index([contestId, score(sort: Desc), penaltyMinutes])

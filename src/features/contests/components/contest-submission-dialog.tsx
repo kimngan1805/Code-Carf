@@ -80,7 +80,7 @@ export function ContestSubmissionDialog({
           ? stage
             ? timeUp
               ? `Bài đang làm dở được tự nộp, các bài chưa nộp của chặng ${stage} tính 0 điểm. Bạn sẽ được chuyển về bản đồ hành trình.`
-              : `Bài làm chặng ${stage} đã được ghi nhận. Bạn sẽ được chuyển về bản đồ hành trình để mở chặng tiếp theo.`
+              : `Bài làm chặng ${stage} đã được ghi nhận. Bạn sẽ được chuyển về bản đồ hành trình. Kết quả công bố khi chặng đóng.`
             : "Bài làm của bạn đã được ghi nhận. Bạn sẽ được chuyển về trang chi tiết cuộc thi."
           : stage
             ? `Đây là bài cuối của chặng ${stage}. Sau khi xác nhận, chặng này kết thúc và bạn không thể sửa hoặc nộp lại bài của chặng.`

@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   participants: vi.fn(),
 }));
+vi.mock("@/features/contests/visibility", () => ({
+  VISIBLE_CONTESTS: null,
+  isContestVisible: () => true,
+}));
 vi.mock("@/features/auth/service", () => ({ requireRole: mocks.requireRole }));
 vi.mock("@/lib/db", () => ({
   db: {

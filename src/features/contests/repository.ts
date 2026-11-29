@@ -1,3 +1,4 @@
+import { keyMask } from "@/features/quiz/keys";
 import { ContestStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
@@ -14,7 +15,7 @@ const summary = {
   penaltyMinutes: true,
   requireFaceCheck: true,
   violationThreshold: true,
-  _count: { select: { exercises: true, participants: true } },
+  _count: { select: { exercises: true, participants: true, stages: true } },
 } as const;
 
 export function listContests() {
@@ -54,6 +55,8 @@ export function findContestParticipant(contestId: string, userId: string) {
       violationCount: true,
       flaggedAt: true,
       faceVerifiedAt: true,
+      disqualifiedAt: true,
+      disqualifiedReason: true,
     },
   });
 }
@@ -89,10 +92,10 @@ export async function registerContestParticipant(
   }
 }
 
-export function listContestExercises(contestId: string) {
-  return db.contestExercise.findMany({
+export async function listContestExercises(contestId: string) {
+  const rows = await db.contestExercise.findMany({
     where: { contestId },
-    orderBy: { position: "asc" },
+    orderBy: [{ position: "asc" }, { exerciseId: "asc" }],
     select: {
       position: true,
       points: true,
@@ -110,10 +113,27 @@ export function listContestExercises(contestId: string) {
             orderBy: { id: "asc" },
             select: { id: true, input: true, expected: true },
           },
+          // Không lấy đáp án đúng; key chỉ dùng để dựng khung ô trống ngay bên dưới.
+          quizQuestions: {
+            orderBy: { position: "asc" },
+            select: { id: true, prompt: true, options: true, keys: true },
+          },
         },
       },
     },
   });
+  return rows.map((row) => ({
+    ...row,
+    exercise: {
+      ...row.exercise,
+      quizQuestions: row.exercise.quizQuestions.map(
+        ({ keys, ...question }) => ({
+          ...question,
+          mask: keyMask(keys),
+        }),
+      ),
+    },
+  }));
 }
 
 export function listUserContestSubmissions(contestId: string, userId: string) {
@@ -142,5 +162,12 @@ export function findUserContestSubmission(
   return db.submission.findFirstOrThrow({
     where: { id, contestId, userId },
     select: { createdAt: true },
+  });
+}
+
+/** Chỉ xóa lượt đăng ký chưa bắt đầu thi. */
+export function removeContestParticipant(contestId: string, userId: string) {
+  return db.contestParticipant.deleteMany({
+    where: { contestId, userId, startedAt: null, disqualifiedAt: null },
   });
 }

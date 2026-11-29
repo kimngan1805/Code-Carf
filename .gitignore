@@ -15,3 +15,8 @@ AGENTS.md
 
 # Local private uploads (src/lib/storage.ts)
 .storage
+
+# Đề thi có đáp án: kho mã công khai nên chỉ giữ trên máy ban tổ chức
+prisma/private/
+prisma/supabase-dao-kho-bau.sql
+docs/review/
