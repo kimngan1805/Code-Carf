@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { RaceCard } from "@/features/race-contest/components/race-card";
+import { listRaceContests } from "@/features/race-contest/service";
 import { getShowcaseContests } from "@/features/contest-showcase/service";
 import {
   CONTEST_FORMATS,
@@ -26,7 +28,10 @@ export default async function ShowcasePage({
     typeof format === "string" && format in CONTEST_FORMATS
       ? (format as ContestFormatKey)
       : undefined;
-  const contests = await getShowcaseContests();
+  const [contests, races] = await Promise.all([
+    getShowcaseContests(),
+    listRaceContests(null),
+  ]);
   const open = contests.filter((contest) => contest.phase !== "ended");
   const featured = open.find((contest) => contest.profile.journey) ?? open[0];
   return (
@@ -38,6 +43,16 @@ export default async function ShowcasePage({
           contests={contests}
           initialFormat={initialFormat}
         />
+        <section aria-labelledby="race-title" className="pt-12">
+          <h2 id="race-title" className="text-3xl font-bold">
+            Đua code 3D
+          </h2>
+          <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {races.map((race) => (
+              <RaceCard key={race.slug} race={race} />
+            ))}
+          </div>
+        </section>
         <ShowcaseGuide />
       </div>
     </main>

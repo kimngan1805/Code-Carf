@@ -11,13 +11,12 @@ export type RaceAct = (
 ) => Promise<{ right: boolean | null; error: string }>;
 
 /** Hỏi cuộc đua liên tục khi đang mở; hết đua thì thưa lại. */
-export function useRace(classroomId: string) {
+export function useRace(url: string) {
   const [race, setRace] = useState<RaceState | null>(null);
   const [lost, setLost] = useState(false);
   const [offset, setOffset] = useState(0);
   const ticket = useRef(0);
   const failures = useRef(0);
-  const url = `/api/classes/${encodeURIComponent(classroomId)}/race`;
 
   const take = useCallback((data: RaceState | null, sentAt: number) => {
     if (data) setOffset(data.now - (sentAt + Date.now()) / 2);
@@ -45,7 +44,7 @@ export function useRace(classroomId: string) {
         failures.current += 1;
         if (!stopped && failures.current >= 2) setLost(true);
       }
-      if (!stopped) timer = setTimeout(loop, ended ? 4000 : POLL_MS);
+      if (!stopped) timer = setTimeout(loop, ended ? 2000 : POLL_MS);
     }
     void loop();
     return () => {

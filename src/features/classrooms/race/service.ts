@@ -42,7 +42,7 @@ const lockRace = (tx: Tx, raceId: string) =>
 
 /* ---------- Giảng viên ---------- */
 
-const times = (minutes: number) => {
+export const raceTimes = (minutes: number) => {
   const startsAt = new Date(Date.now() + COUNTDOWN_MS);
   return { startsAt, endsAt: new Date(+startsAt + minutes * 60_000) };
 };
@@ -80,7 +80,7 @@ export async function startRace(
         minutes,
         teamSize,
         bots: input.bots === true ? BOT_COUNT : 0,
-        ...(teamSize === 1 ? times(minutes) : {}),
+        ...(teamSize === 1 ? raceTimes(minutes) : {}),
       },
     });
   } catch (error) {
@@ -106,7 +106,7 @@ export async function launchRace(classroomId: string) {
     await lockRace(tx, race.id);
     await tx.classRace.updateMany({
       where: { id: race.id, startsAt: null, endedAt: null },
-      data: times(race.minutes),
+      data: raceTimes(race.minutes),
     });
     await tx.classRaceInvite.deleteMany({
       where: { team: { raceId: race.id } },
@@ -118,12 +118,16 @@ export async function launchRace(classroomId: string) {
  * Chốt cuộc đua đúng một lần rồi cộng XP. Cộng riêng từng người để lỗi của một tài khoản không
  * làm mất phần của cả lớp. Đội máy không chiếm hạng nhận XP.
  */
-async function finishRace(raceId: string) {
+export async function finishRace(raceId: string) {
   const { count } = await db.classRace.updateMany({
     where: { id: raceId, endedAt: null },
     data: { endedAt: new Date() },
   });
   if (count === 0) return;
+  const { contest } = await db.classRace.findUniqueOrThrow({
+    where: { id: raceId },
+    select: { contest: true },
+  });
   const teams = rank(
     await db.classRaceTeam.findMany({
       where: { raceId },
@@ -131,12 +135,21 @@ async function finishRace(raceId: string) {
     }),
   );
   for (const [place, team] of teams.entries()) {
-    const xp = raceXp(place, team.distance);
+    if (contest && !team.finishedAt) continue;
+    const xp = raceXp(contest ? 0 : place, team.distance);
     if (xp === 0) continue;
     for (const { userId } of team.members)
       try {
         await db.$transaction(
           async (tx) => {
+            // Đua lại cuộc thi bao nhiêu lần cũng được, XP chỉ cộng ở lần về đích đầu tiên.
+            if (contest) {
+              await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+              const paid = await tx.classRacer.count({
+                where: { userId, xp: { gt: 0 }, race: { contest } },
+              });
+              if (paid) return;
+            }
             const claimed = await tx.classRacer.updateMany({
               where: { raceId, userId, xp: 0 },
               data: { xp },
@@ -178,9 +191,16 @@ export async function stopRacesOf(classroomId: string) {
 
 const person = { select: { id: true, name: true } } as const;
 
-const findRace = (classroomId: string) =>
+/** Cuộc đua nằm ở đâu: trong buổi học của một lớp, hay của một đội trong cuộc thi. */
+export type RaceSource = Prisma.ClassRaceWhereInput;
+
+export const classSource = (classroomId: string): RaceSource => ({
+  session: { classroomId, endedAt: null },
+});
+
+const findRace = (source: RaceSource) =>
   db.classRace.findFirst({
-    where: { session: { classroomId, endedAt: null } },
+    where: source,
     orderBy: { createdAt: "desc" },
     include: {
       teams: {
@@ -228,12 +248,12 @@ const addTeam = (
     },
   });
 
-async function viewRace(
-  classroomId: string,
+export async function viewRace(
+  source: RaceSource,
   user: { id: string; name: string },
   student: boolean,
 ) {
-  let race = await findRace(classroomId);
+  let race = await findRace(source);
   if (!race) return null;
   const now = Date.now();
   const inTeam = () =>
@@ -242,7 +262,7 @@ async function viewRace(
     );
   if (!race.endedAt && race.startsAt && race.endsAt) {
     // Đã đếm ngược mà chưa có đội (đua cá nhân, vào muộn): tự có tàu riêng.
-    if (student && !inTeam()) {
+    if (student && race.session && !inTeam()) {
       const raceId = race.id;
       try {
         await db.$transaction((tx) => addTeam(tx, raceId, user, user.name));
@@ -250,12 +270,13 @@ async function viewRace(
         // Hai lần hỏi cùng lúc: lần kia đã tạo tàu.
         if (!isDuplicate(error)) throw error;
       }
-      race = await findRace(classroomId);
+      race = await findRace(source);
       if (!race) return null;
     }
-    const here = race.session.attendances.filter((item) =>
-      isPresent(item.lastSeenAt, now),
-    );
+    const here =
+      race.session?.attendances.filter((item) =>
+        isPresent(item.lastSeenAt, now),
+      ) ?? [];
     const done = new Set(
       race.teams
         .filter((team) => team.finishedAt)
@@ -266,7 +287,7 @@ async function viewRace(
       (done.size > 0 && here.every((item) => done.has(item.userId)))
     ) {
       await finishRace(race.id);
-      race = await findRace(classroomId);
+      race = await findRace(source);
       if (!race) return null;
     }
   }
@@ -294,7 +315,12 @@ async function viewRace(
       stuck: !!item.lockedUntil && +item.lockedUntil > now,
       movedAt: item.movedAt,
       finishedAt: item.finishedAt,
-      xp: ended ? raceXp(place, item.distance) : 0,
+      // Cuộc thi chỉ cộng XP một lần nên hiện đúng số đã cộng.
+      xp: !ended
+        ? 0
+        : race!.contest
+          ? Math.max(0, ...item.members.map((member) => member.xp))
+          : raceXp(place, item.distance),
       order: +item.createdAt,
     })),
     ...Array.from({ length: startsAt ? race.bots : 0 }, (_, index) => {
@@ -343,7 +369,7 @@ async function viewRace(
               members: item.members.map((member) => member.user),
               invited: item.invites.map((invite) => invite.user),
             })),
-            free: race.session.attendances
+            free: (race.session?.attendances ?? [])
               .filter(
                 (item) =>
                   isPresent(item.lastSeenAt, now) && !taken.has(item.userId),
@@ -421,7 +447,7 @@ export type RaceState = NonNullable<Awaited<ReturnType<typeof viewRace>>>;
 
 export async function getRace(classroomId: string) {
   const { user, student, classroom } = await viewer(classroomId);
-  return viewRace(classroom.id, user, student);
+  return viewRace(classSource(classroom.id), user, student);
 }
 
 /* ---------- Trả lời ---------- */
@@ -430,8 +456,8 @@ export async function getRace(classroomId: string) {
  * Trả lời câu cả đội đang làm, ai trong đội trả lời trước thì tính. Sai thì cả đội phải chờ rồi
  * làm lại chính câu đó.
  */
-async function answer(
-  classroomId: string,
+export async function answerRace(
+  source: RaceSource,
   userId: string,
   raceId: string,
   input: { index?: unknown; answer?: unknown },
@@ -448,9 +474,7 @@ async function answer(
     const [race, team] = await Promise.all([
       tx.classRace.findFirst({
         where: {
-          id: raceId,
-          endedAt: null,
-          session: { classroomId, endedAt: null },
+          AND: [source, { id: raceId, endedAt: null }],
         },
       }),
       tx.classRaceTeam.findUnique({ where: { id: member.teamId } }),
@@ -641,7 +665,12 @@ export async function actRace(classroomId: string, input: unknown) {
   let right: boolean | null = null;
   switch (body.op) {
     case "answer":
-      right = await answer(classroom.id, user.id, raceId, body);
+      right = await answerRace(
+        classSource(classroom.id),
+        user.id,
+        raceId,
+        body,
+      );
       break;
     case "team":
       await createTeam(classroom.id, user, raceId, body.name);
@@ -665,5 +694,5 @@ export async function actRace(classroomId: string, input: unknown) {
     default:
       throw bad("Thao tác không hợp lệ.");
   }
-  return { right, race: await viewRace(classroom.id, user, true) };
+  return { right, race: await viewRace(classSource(classroom.id), user, true) };
 }
