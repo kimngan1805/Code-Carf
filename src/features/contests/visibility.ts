@@ -10,3 +10,18 @@ export const VISIBLE_CONTESTS: readonly string[] | null = [
 
 export const isContestVisible = (slug: string) =>
   VISIBLE_CONTESTS === null || VISIBLE_CONTESTS.includes(slug);
+
+/**
+ * Cuộc thi mẫu vẫn trưng bày ở trang Thi đấu dù các cuộc thi khác đang ẩn, mỗi cuộc một loại.
+ * Nội dung nằm trong catalog, không cần dữ liệu và không đăng ký được.
+ */
+export const SHOWN_SAMPLES: readonly string[] = [
+  "cpp-knowledge-arena",
+  "bug-hunt-java",
+  "sql-detective",
+  "ctf-mat-ma",
+  "team-hackathon-2026",
+];
+
+export const isSampleShown = (slug: string) =>
+  VISIBLE_CONTESTS === null || SHOWN_SAMPLES.includes(slug);
