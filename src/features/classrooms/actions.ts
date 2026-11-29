@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import * as live from "./live";
 import * as meeting from "./meeting";
+import * as race from "./race/service";
 import * as service from "./service";
 
 type Result = { error: string | null; message?: string };
@@ -119,3 +120,14 @@ export const setPresenterAction = async (
   userId: string,
   allowed: boolean,
 ) => run(() => meeting.setPresenter(id, userId, allowed === true));
+
+export const startRaceAction = async (
+  id: string,
+  input: { setId: string; minutes: number; teamSize: number; bots: boolean },
+) => run(() => race.startRace(id, input ?? {}));
+
+export const launchRaceAction = async (id: string) =>
+  run(() => race.launchRace(id));
+
+export const stopRaceAction = async (id: string) =>
+  run(() => race.stopRace(id));

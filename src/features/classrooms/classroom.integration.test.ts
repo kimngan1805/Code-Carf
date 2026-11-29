@@ -21,6 +21,13 @@ vi.mock("@/features/auth/service", async () => {
 
 import * as live from "./live";
 import { joinAutoClasses } from "./membership";
+import {
+  actRace,
+  getRace,
+  launchRace,
+  startRace,
+  stopRace,
+} from "./race/service";
 import * as service from "./service";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
@@ -209,6 +216,180 @@ describe.skipIf(!hasDatabase)("classrooms (PostgreSQL integration)", () => {
       attended: 1,
       polls: 1,
     });
+  });
+
+  it("runs a race: one step per right answer, locked when wrong, XP once", async () => {
+    as("teacher");
+    await live.startSession(classId, { title: "Đua" });
+    const opened = await Promise.allSettled(
+      [1, 2].map(() =>
+        startRace(classId, {
+          setId: "cpp",
+          minutes: 5,
+          teamSize: 1,
+          bots: true,
+        }),
+      ),
+    );
+    expect(opened.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
+    as("an");
+    const waiting = await getRace(classId);
+    expect(waiting).toMatchObject({ question: null, review: null });
+    const raceId = waiting!.id;
+    await expect(
+      actRace(classId, { op: "answer", raceId, index: 0, answer: "<" }),
+    ).rejects.toThrow("kết thúc");
+    await db.classRace.update({
+      where: { id: raceId },
+      data: { startsAt: new Date(Date.now() - 1000) },
+    });
+    expect(JSON.stringify(await getRace(classId))).not.toContain("explanation");
+
+    // Bấm gửi hai lần cùng lúc chỉ được tính một lần.
+    const twice = await Promise.all(
+      [1, 2].map(() =>
+        actRace(classId, { op: "answer", raceId, index: 0, answer: "<" }),
+      ),
+    );
+    expect(twice.map((item) => item.right).sort()).toEqual([null, true]);
+    const wrong = await actRace(classId, {
+      op: "answer",
+      raceId,
+      index: 1,
+      answer: 0,
+    });
+    expect(wrong.right).toBe(false);
+    const locked = await actRace(classId, {
+      op: "answer",
+      raceId,
+      index: 1,
+      answer: 1,
+    });
+    expect(locked.right).toBeNull();
+    expect(locked.race!.racers.find((item) => !item.bot)).toMatchObject({
+      distance: 10,
+      streak: 0,
+    });
+
+    as("other");
+    await expect(getRace(classId)).rejects.toThrow("Không tìm thấy");
+    const before = await db.user.findUniqueOrThrow({ where: { id: id.an } });
+    as("teacher");
+    await expect(
+      actRace(classId, { op: "answer", raceId, index: 1, answer: 1 }),
+    ).rejects.toThrow("kết thúc");
+    await Promise.all([stopRace(classId), stopRace(classId)]);
+    const result = await getRace(classId);
+    expect(result!.review![0]).toMatchObject({ index: 1, teams: 1 });
+    const after = await db.user.findUniqueOrThrow({ where: { id: id.an } });
+    expect(after.xp - before.xp).toBe(30);
+    await startRace(classId, { setId: "python", minutes: 3, teamSize: 2 });
+    await live.endSession(classId);
+    expect(
+      await db.classRace.count({
+        where: { endedAt: null, session: { classroomId: classId } },
+      }),
+    ).toBe(0);
+  });
+
+  it("builds teams in the lobby: invite, accept, size limit, shared boat", async () => {
+    as("teacher");
+    await live.startSession(classId, { title: "Đua đội" });
+    for (const name of ["an", "chi", "dung"]) {
+      as(name);
+      await live.getLiveState(classId).catch(() => undefined);
+    }
+    as("teacher");
+    await startRace(classId, {
+      setId: "cpp",
+      minutes: 5,
+      teamSize: 2,
+      bots: false,
+    });
+    as("an");
+    const raceId = (await getRace(classId))!.id;
+    const act = (body: object) => actRace(classId, { raceId, ...body });
+    await expect(act({ op: "invite", userId: id.chi })).rejects.toThrow(
+      "lập đội",
+    );
+    await expect(act({ op: "team", name: "   " })).rejects.toThrow("Tên đội");
+    const made = await act({ op: "team", name: "Hải Âu" });
+    const teamId = made.race!.lobby!.teams[0].id;
+    await expect(act({ op: "invite", userId: id.other })).rejects.toThrow(
+      "chưa vào phòng học",
+    );
+    await act({ op: "invite", userId: id.chi });
+    as("dung");
+    await expect(
+      actRace(classId, { raceId, op: "accept", teamId }),
+    ).rejects.toThrow();
+    as("chi");
+    expect((await getRace(classId))!.lobby!.invites).toMatchObject([
+      { teamId, from: "an", size: 1 },
+    ]);
+    // Bấm đồng ý hai lần cùng lúc chỉ vào đội một lần.
+    const joined = await Promise.allSettled(
+      [1, 2].map(() => act({ op: "accept", teamId })),
+    );
+    expect(joined.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
+    expect((await getRace(classId))!.lobby!.teams[0].members).toHaveLength(2);
+    await expect(act({ op: "answer", index: 0, answer: "<" })).rejects.toThrow(
+      "kết thúc",
+    );
+    as("teacher");
+    await launchRace(classId);
+    await expect(launchRace(classId)).rejects.toThrow("phòng chờ");
+    await db.classRace.update({
+      where: { id: raceId },
+      data: { startsAt: new Date(Date.now() - 1000) },
+    });
+    as("chi");
+    await expect(act({ op: "leave" })).rejects.toThrow("đã đóng");
+    expect((await act({ op: "answer", index: 0, answer: "<" })).right).toBe(
+      true,
+    );
+    as("an");
+    const shared = await getRace(classId);
+    expect(shared!.mine).toMatchObject({ current: 1, crew: 2, lastBy: "chi" });
+    const before = await db.user.findMany({
+      where: { id: { in: [id.an, id.chi] } },
+      orderBy: { id: "asc" },
+    });
+    as("teacher");
+    await stopRace(classId);
+    const after = await db.user.findMany({
+      where: { id: { in: [id.an, id.chi] } },
+      orderBy: { id: "asc" },
+    });
+    expect(after.map((item, i) => item.xp - before[i].xp)).toEqual([30, 30]);
+
+    // Đội trưởng rời thì bạn còn lại lên thay; hủy phòng chờ thì không còn cuộc đua.
+    await startRace(classId, {
+      setId: "cpp",
+      minutes: 5,
+      teamSize: 2,
+      bots: false,
+    });
+    const next = (await getRace(classId))!.id;
+    const go = (body: object) => actRace(classId, { raceId: next, ...body });
+    as("an");
+    const team = (await go({ op: "team", name: "Cá Heo" })).race!.lobby!
+      .teams[0].id;
+    await go({ op: "invite", userId: id.chi });
+    as("chi");
+    await go({ op: "accept", teamId: team });
+    as("an");
+    expect((await go({ op: "leave" })).race!.lobby!.teams[0]).toMatchObject({
+      captainId: id.chi,
+    });
+    as("teacher");
+    await stopRace(classId);
+    expect((await live.getLiveState(classId))!.race).toBeNull();
+    await live.endSession(classId);
   });
 
   it("lets two teachers' clicks start only one session", async () => {

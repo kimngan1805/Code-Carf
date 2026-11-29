@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { isPresent, tally } from "./rules";
 import { closeMeeting } from "./meeting";
+import { stopRacesOf } from "./race/service";
 import { pollSchema, sessionSchema } from "./schema";
 import {
   bad,
@@ -57,6 +58,7 @@ export async function endSession(classroomId: string) {
   const user = await requireTeacher();
   const classroom = await ownClass(user, classroomId);
   const session = await liveSession(classroom.id);
+  await stopRacesOf(classroom.id);
   const now = new Date();
   await db.$transaction([
     db.classPoll.updateMany({
@@ -181,7 +183,7 @@ export async function getLiveState(classroomId: string) {
       create: { sessionId: session.id, userId: user.id },
       update: { lastSeenAt: now },
     });
-  const [attendances, poll, memberCount] = await Promise.all([
+  const [attendances, poll, memberCount, race] = await Promise.all([
     db.classAttendance.findMany({
       where: { sessionId: session.id },
       orderBy: { joinedAt: "asc" },
@@ -199,6 +201,11 @@ export async function getLiveState(classroomId: string) {
     db.classroomMember.count({
       where: { classroomId: classroom.id, removedAt: null },
     }),
+    db.classRace.findFirst({
+      where: { sessionId: session.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, startsAt: true, endedAt: true },
+    }),
   ]);
   const people = attendances.map((item) => ({
     id: item.user.id,
@@ -215,6 +222,11 @@ export async function getLiveState(classroomId: string) {
     people,
     memberCount,
     myHand: people.find((item) => item.id === user.id)?.handRaised ?? false,
+    // Phòng chờ bị hủy trước khi xuất phát thì coi như không có cuộc đua.
+    race:
+      race && (race.startsAt || !race.endedAt)
+        ? { id: race.id, ended: !!race.endedAt }
+        : null,
     poll: poll
       ? {
           id: poll.id,

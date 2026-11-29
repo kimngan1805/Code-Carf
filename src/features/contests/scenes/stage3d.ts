@@ -530,6 +530,7 @@ export function createStage(
 
   return {
     scene,
+    camera,
     calm: options.calm,
     add,
     group,

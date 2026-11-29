@@ -97,6 +97,7 @@ enum XpSource {
   BADGE
   STREAK_BONUS
   ADMIN_ADJUSTMENT
+  CLASS_RACE
 }
 
 /// Trình độ học viên tự đánh giá khi onboarding.
@@ -186,6 +187,8 @@ model User {
   classPosts           ClassroomPost[]
   classAttendances     ClassAttendance[]
   classVotes           ClassPollVote[]
+  classRaces           ClassRacer[]
+  raceInvites          ClassRaceInvite[]
 
   @@index([xp])
 }
@@ -857,6 +860,7 @@ model ClassSession {
   endedAt     DateTime?
   attendances ClassAttendance[]
   polls       ClassPoll[]
+  races       ClassRace[]
 
   @@index([classroomId, startedAt])
 }
@@ -898,5 +902,83 @@ model ClassPollVote {
   createdAt DateTime  @default(now())
 
   @@id([pollId, userId])
+  @@index([userId])
+}
+
+/// Cuộc đua code trong buổi học. Mỗi buổi chỉ có một cuộc chưa kết thúc (chỉ mục riêng trong migration).
+model ClassRace {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  title     String
+  /// Bản chụp câu hỏi kèm đáp án, sửa bộ câu hỏi sau này không đổi cuộc đã đua.
+  questions Json
+  minutes   Int
+  /// Số người tối đa một đội; 1 = đua cá nhân.
+  teamSize  Int             @default(1)
+  /// Số đội máy cùng đua (tính từ thời gian, không lưu vào bảng đội).
+  bots      Int             @default(0)
+  createdAt DateTime        @default(now())
+  /// null = đang ở phòng chờ lập đội.
+  startsAt  DateTime?
+  endsAt    DateTime?
+  endedAt   DateTime?
+  teams     ClassRaceTeam[]
+  racers    ClassRacer[]
+
+  @@index([sessionId, createdAt])
+}
+
+/// Một con tàu trên đường đua; đua cá nhân là đội một người.
+model ClassRaceTeam {
+  id          String            @id @default(cuid())
+  raceId      String
+  race        ClassRace         @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  name        String
+  captainId   String
+  createdAt   DateTime          @default(now())
+  /// Câu đang làm, bắt đầu từ 0.
+  current     Int               @default(0)
+  distance    Int               @default(0)
+  streak      Int               @default(0)
+  /// Câu từng trả lời sai (vị trí), mỗi lần sai một phần tử.
+  misses      Int[]             @default([])
+  /// Trả lời sai thì cả đội phải chờ đến lúc này mới trả lời tiếp.
+  lockedUntil DateTime?
+  /// Lúc đi được tới quãng đường hiện tại, dùng để xếp hạng khi bằng nhau.
+  movedAt     DateTime          @default(now())
+  finishedAt  DateTime?
+  /// Người vừa trả lời cho cả đội.
+  lastUserId  String?
+  members     ClassRacer[]
+  invites     ClassRaceInvite[]
+
+  @@index([raceId])
+}
+
+model ClassRacer {
+  raceId   String
+  race     ClassRace     @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId   String
+  team     ClassRaceTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  joinedAt DateTime      @default(now())
+  xp       Int           @default(0)
+
+  @@id([raceId, userId])
+  @@index([userId])
+  @@index([teamId])
+}
+
+/// Lời mời vào đội đang chờ trả lời.
+model ClassRaceInvite {
+  teamId    String
+  team      ClassRaceTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@id([teamId, userId])
   @@index([userId])
 }
