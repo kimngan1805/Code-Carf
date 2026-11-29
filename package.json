@@ -19,6 +19,7 @@
     "db:seed:dsa": "tsx prisma/seed-dsa-path.ts",
     "db:seed:library": "tsx prisma/seed-library.ts",
     "demo:contest": "node scripts/create-contest-demo.mjs",
+    "demo:island": "node --env-file=.env --import tsx prisma/demo-treasure-island.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -46,6 +47,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.0",
+    "three": "^0.187.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
@@ -55,6 +57,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "autoprefixer": "^10.4.0",

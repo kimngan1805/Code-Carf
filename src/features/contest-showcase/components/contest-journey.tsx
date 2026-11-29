@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, Crown, Flag, Lock, Play } from "lucide-react";
+import { Check, Crown, Flag, Hourglass, Lock, Play, X } from "lucide-react";
 import { requestContestEntry } from "@/features/contests/entry-request";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { QUESTION_TYPES, type ContestJourney } from "../catalog";
+import {
+  QUESTION_TYPES,
+  type ContestJourney,
+  type JourneyLiveStage,
+} from "../catalog";
 import { LANDMARKS, Scenery } from "./journey-art";
 
 /**
@@ -40,7 +44,68 @@ function trail(points: [number, number][]) {
   return d;
 }
 
-type StageState = "done" | "current" | "locked";
+type StageState = "done" | "current" | "locked" | "eliminated" | "awaiting";
+
+const timeFormat = new Intl.DateTimeFormat("vi-VN", {
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+const hourFormat = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+/** "T6, 30/11 19:00–19:45" */
+function windowLabel(live: JourneyLiveStage) {
+  if (!live.opensAt || !live.closesAt) return "";
+  return `${timeFormat.format(new Date(live.opensAt))}–${hourFormat.format(new Date(live.closesAt))}`;
+}
+
+function liveState(live: JourneyLiveStage): StageState {
+  if (live.status === "passed" || live.status === "completed") return "done";
+  if (live.status === "open") return "current";
+  if (live.status === "eliminated") return "eliminated";
+  if (live.status === "awaiting") return "awaiting";
+  return "locked";
+}
+
+/** Dòng trạng thái dưới chi tiết chặng (thể thức đấu loại). */
+function liveNote(live: JourneyLiveStage, number: number) {
+  const result = live.result;
+  switch (live.status) {
+    case "passed":
+      return result?.entered
+        ? `Đã qua · hạng ${result.rank} · ${result.score} điểm`
+        : "Đã đi tiếp";
+    case "completed":
+      return "Đã làm xong";
+    case "eliminated":
+      return result?.entered
+        ? `Dừng lại · hạng ${result.rank} · ${result.score} điểm`
+        : "Dừng lại do không vào thi";
+    case "awaiting":
+      return live.closesAt
+        ? `Chờ kết quả · chốt sau ${hourFormat.format(new Date(live.closesAt))}`
+        : "Chờ kết quả";
+    case "upcoming":
+      return live.opensAt
+        ? `Mở lúc ${timeFormat.format(new Date(live.opensAt))}`
+        : "Chưa mở";
+    case "waiting":
+      return `Đi tiếp ở chặng ${number - 1} để vào`;
+    case "out":
+      return "Đã dừng ở chặng trước";
+    case "closed":
+      return live.finalized ? "Đã chốt kết quả" : "Đã đóng";
+    default:
+      return "";
+  }
+}
 
 const pct = (x: number, y: number) => ({
   left: `${x / 10}%`,
@@ -58,25 +123,34 @@ export function ContestJourneyMap({
    */
   startHref?: string;
 }) {
-  const [selected, setSelected] = useState(journey.currentStage);
+  // Chưa tự chọn chặng nào thì luôn theo chặng hiện tại, kể cả khi trang tự làm mới.
+  const [picked, setSelected] = useState<number | null>(null);
+  const selected = picked ?? journey.currentStage;
   const stages = journey.stages.slice(0, SLOTS.length);
   const points = SLOTS.slice(0, stages.length);
-  const stateOf = (index: number): StageState =>
-    index < journey.currentStage
+  const stateOf = (index: number): StageState => {
+    const live = stages[index]?.live;
+    if (live) return liveState(live);
+    return index < journey.currentStage
       ? "done"
       : index === journey.currentStage
         ? "current"
         : "locked";
+  };
+  const finishedCount = stages.some((item) => item.live)
+    ? stages.filter((_, index) => stateOf(index) === "done").length
+    : journey.currentStage;
   const earned = stages
-    .slice(0, journey.currentStage)
-    .filter((stage) => stage.title)
-    .map((stage) => stage.title as string);
+    .filter((item, index) => item.title && stateOf(index) === "done")
+    .map((item) => item.title as string);
   const currentTitle = earned.at(-1) ?? "Chưa có danh hiệu";
   const stage = stages[selected];
   const state = stateOf(selected);
   const route = trail(points);
   const walked = trail(points.slice(0, journey.currentStage + 1));
-  const locked = points.slice(journey.currentStage + 1);
+  const locked = points.filter(
+    (_, index) => index > journey.currentStage && stateOf(index) === "locked",
+  );
 
   return (
     <section
@@ -99,14 +173,14 @@ export function ContestJourneyMap({
                 Chặng {journey.currentStage + 1}/{stages.length}
               </span>
               <span className="text-muted-foreground">
-                {Math.round((journey.currentStage / stages.length) * 100)}%
+                {Math.round((finishedCount / stages.length) * 100)}%
               </span>
             </p>
             <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-muted">
               <span
                 className="block h-full rounded-full bg-success"
                 style={{
-                  width: `${(journey.currentStage / stages.length) * 100}%`,
+                  width: `${(finishedCount / stages.length) * 100}%`,
                 }}
               />
             </span>
@@ -199,7 +273,11 @@ export function ContestJourneyMap({
                       ? "đã vượt qua"
                       : itemState === "current"
                         ? "đang mở"
-                        : "chưa mở"
+                        : itemState === "eliminated"
+                          ? "dừng lại"
+                          : itemState === "awaiting"
+                            ? "chờ kết quả"
+                            : "chưa mở"
                   })`}
                   className={cn(
                     "relative grid place-items-center rounded-full border-[3px] font-black shadow-[0_4px_0_0_rgb(0_0_0/0.2)] transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -210,6 +288,10 @@ export function ContestJourneyMap({
                       "border-background bg-success text-primary-foreground",
                     itemState === "locked" &&
                       "border-background bg-muted text-muted-foreground",
+                    itemState === "eliminated" &&
+                      "border-background bg-destructive text-primary-foreground",
+                    itemState === "awaiting" &&
+                      "border-background bg-warning text-primary-foreground",
                     selected === index && "scale-110 ring-4 ring-brand-orange",
                   )}
                 >
@@ -218,6 +300,17 @@ export function ContestJourneyMap({
                       aria-hidden
                       className="size-3 @lg:size-4 @2xl:size-5"
                       strokeWidth={3.5}
+                    />
+                  ) : itemState === "eliminated" ? (
+                    <X
+                      aria-hidden
+                      className="size-3 @lg:size-4 @2xl:size-5"
+                      strokeWidth={3.5}
+                    />
+                  ) : itemState === "awaiting" ? (
+                    <Hourglass
+                      aria-hidden
+                      className="size-3 @lg:size-4 @2xl:size-5"
                     />
                   ) : (
                     index + 1
@@ -269,6 +362,10 @@ export function ContestJourneyMap({
                   "border-primary bg-brand-sky-light/60 text-primary",
                 state === "locked" &&
                   "border-border bg-muted text-muted-foreground",
+                state === "eliminated" &&
+                  "border-destructive bg-destructive/10 text-destructive",
+                state === "awaiting" &&
+                  "border-warning bg-warning/10 text-warning",
               )}
             >
               {selected + 1}
@@ -276,10 +373,24 @@ export function ContestJourneyMap({
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
                 Chặng {selected + 1} · {QUESTION_TYPES[stage.questionType]} ·{" "}
-                {stage.count} {stage.questionType === "coding" ? "bài" : "câu"}
+                {stage.count}{" "}
+                {stage.live || stage.questionType === "coding" ? "bài" : "câu"}
                 {stage.minutes ? ` · ${stage.minutes} phút` : ""}
               </p>
               <h3 className="text-lg font-bold">{stage.name}</h3>
+              {stage.live && (
+                <p className="mt-1 text-xs font-semibold text-primary">
+                  {[
+                    stage.live.round,
+                    windowLabel(stage.live),
+                    stage.live.advanceTop
+                      ? `lấy top ${stage.live.advanceTop} đi tiếp`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
               <p className="mt-1 text-sm text-muted-foreground">
                 {stage.description}
               </p>
@@ -320,6 +431,19 @@ export function ContestJourneyMap({
                   đề thi
                 </Button>
               )
+            ) : stage.live ? (
+              <p
+                className={cn(
+                  "inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-sm font-semibold",
+                  state === "done" && "border-2 border-success text-success",
+                  state === "eliminated" &&
+                    "border-2 border-destructive text-destructive",
+                  state === "awaiting" && "bg-warning/10 text-warning",
+                  state === "locked" && "bg-muted text-muted-foreground",
+                )}
+              >
+                {liveNote(stage.live, selected + 1)}
+              </p>
             ) : state === "done" ? (
               <p className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-success px-4 py-2 text-sm font-semibold text-success">
                 <Check aria-hidden className="size-4" /> Đã vượt qua
@@ -343,7 +467,7 @@ export function ContestJourneyMap({
             .map((item, index) => ({ ...item, index }))
             .filter((item) => item.title)
             .map((item, order, list) => {
-              const got = item.index < journey.currentStage;
+              const got = stateOf(item.index) === "done";
               return (
                 <li key={item.title} className="flex items-center gap-2">
                   <span

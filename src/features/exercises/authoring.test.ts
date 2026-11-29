@@ -260,6 +260,7 @@ it("creates a QUIZ exercise with ordered questions and no test cases", async () 
       prompt: "1 + 1?",
       options: ["1", "2"],
       answer: 1,
+      keys: [],
       explanation: "",
     },
     {
@@ -267,6 +268,7 @@ it("creates a QUIZ exercise with ordered questions and no test cases", async () 
       prompt: "Kiểu của 1.5?",
       options: ["int", "float", "str"],
       answer: 1,
+      keys: [],
       explanation: "",
     },
   ]);

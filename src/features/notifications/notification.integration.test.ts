@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ContestStatus, RoleName } from "@prisma/client";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { canConnectToDatabase } from "@/test-utils/database";
 import {
@@ -15,6 +15,10 @@ import {
   sendUpcomingContestReminders,
 } from "./writer";
 
+vi.mock("@/features/contests/visibility", () => ({
+  VISIBLE_CONTESTS: null,
+  isContestVisible: () => true,
+}));
 const hasDatabase = await canConnectToDatabase();
 const prefix = `it-notif-${randomUUID()}`;
 

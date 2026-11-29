@@ -8,7 +8,10 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import { requireRole } from "@/features/auth/service";
-import { exerciseFieldsSchema } from "@/features/exercises/authoring-schema";
+import {
+  hasKeys,
+  exerciseFieldsSchema,
+} from "@/features/exercises/authoring-schema";
 import {
   copyData,
   exerciseCopySelect,
@@ -522,6 +525,12 @@ export async function saveLibraryExercise(body: unknown) {
       400,
       "INVALID_EXERCISE",
       parsed.error.issues[0]?.message ?? "Thông tin bài tập không hợp lệ.",
+    );
+  if (hasKeys(parsed.data))
+    throw new AppError(
+      400,
+      "KEYS_NOT_ALLOWED",
+      "Câu điền key chỉ dùng trong đề thi.",
     );
   const { fields, testCases, questions } = exerciseRows(parsed.data);
   const libraryFields = {

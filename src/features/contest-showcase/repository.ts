@@ -29,3 +29,21 @@ export function findPublicContest(slug: string) {
 export type PublicContestRecord = Awaited<
   ReturnType<typeof listPublicContests>
 >[number];
+
+export function listPublicStages(slug: string) {
+  return db.contestStage.findMany({
+    where: { contest: { slug, status: "PUBLISHED" } },
+    orderBy: { number: "asc" },
+    select: {
+      number: true,
+      name: true,
+      round: true,
+      exerciseCount: true,
+      durationMinutes: true,
+      opensAt: true,
+      closesAt: true,
+      advanceTop: true,
+      finalizedAt: true,
+    },
+  });
+}

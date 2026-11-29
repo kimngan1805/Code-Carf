@@ -20,9 +20,16 @@ export function useContestEvents(
     let stopped = false;
     let wasFullscreen = !!document.fullscreenElement;
     let lastLeaveAt = -Infinity;
+    // Một nhịp chậm chưa phải mất kết nối; lỗi hai lần liền mới báo cho thí sinh.
+    let failures = 0;
+    function fail() {
+      failures += 1;
+      if (!stopped && failures >= 2) setConnectionLost(true);
+    }
     const url = `/api/contests/${encodeURIComponent(slug)}/proctoring-events`;
     function acceptStatus(next: ViolationStatus) {
       if (stopped) return;
+      failures = 0;
       setStatus((previous) =>
         next.violationCount < previous.violationCount
           ? previous
@@ -39,7 +46,7 @@ export function useContestEvents(
         if (!response.ok) throw new Error("Status unavailable");
         acceptStatus((await response.json()).data);
       } catch {
-        if (!stopped) setConnectionLost(true);
+        fail();
       }
     }
     const report = createEventReporter(async (event) => {
@@ -57,7 +64,7 @@ export function useContestEvents(
         }
         acceptStatus((await response.json()).data.status);
       } catch {
-        if (!stopped) setConnectionLost(true);
+        fail();
       }
     });
     const reportLeave = (type: "TAB_SWITCH" | "FULLSCREEN_EXIT") => {
@@ -67,8 +74,14 @@ export function useContestEvents(
       setLastEvent(type);
       report(type);
     };
+    // Tải lại trang cũng làm trang ẩn đi trong chốc lát, không phải chuyển tab.
+    let unloadingAt = -Infinity;
+    const onUnload = () => {
+      unloadingAt = Date.now();
+    };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
+        if (Date.now() - unloadingAt < 1000) return;
         reportLeave("TAB_SWITCH");
       } else void sync();
     };
@@ -82,6 +95,7 @@ export function useContestEvents(
         reportLeave("FULLSCREEN_EXIT");
       wasFullscreen = active;
     };
+    window.addEventListener("beforeunload", onUnload);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("paste", onPaste, { capture: true });
     document.addEventListener("fullscreenchange", onFullscreen);
@@ -90,6 +104,7 @@ export function useContestEvents(
     return () => {
       stopped = true;
       window.clearInterval(poll);
+      window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("paste", onPaste, { capture: true });
       document.removeEventListener("fullscreenchange", onFullscreen);

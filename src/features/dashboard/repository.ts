@@ -1,5 +1,6 @@
 import { ContestStatus, RoleName } from "@prisma/client";
 import { recommendPathSlug } from "@/features/onboarding/recommend";
+import { VISIBLE_CONTESTS } from "@/features/contests/visibility";
 import { db } from "@/lib/db";
 
 export async function getDashboardRecords(
@@ -72,6 +73,7 @@ export async function getDashboardRecords(
     db.contest.findMany({
       where: {
         status: ContestStatus.PUBLISHED,
+        ...(VISIBLE_CONTESTS ? { slug: { in: [...VISIBLE_CONTESTS] } } : {}),
         OR: [{ examEndsAt: null }, { examEndsAt: { gte: new Date() } }],
       },
       orderBy: { examStartsAt: "asc" },

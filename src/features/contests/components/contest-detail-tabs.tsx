@@ -115,9 +115,12 @@ export function ContestOpenLeaderboardButton({
 export function ContestDetailTabs({
   canViewLeaderboard,
   overview,
+  leaderboard,
 }: {
   canViewLeaderboard: boolean;
   overview: ReactNode;
+  /** Cuộc thi theo chặng dùng bảng kết quả riêng thay bảng xếp hạng chung. */
+  leaderboard?: ReactNode;
 }) {
   const { slug, activeTab, selectTab } = useContestTab();
   const overviewTabRef = useRef<HTMLButtonElement | null>(null);
@@ -211,12 +214,13 @@ export function ContestDetailTabs({
         aria-labelledby="contest-tab-leaderboard"
         hidden={activeTab !== "leaderboard"}
       >
-        {activeTab === "leaderboard" && (
-          <ContestLeaderboardTabPanel
-            slug={slug}
-            canView={canViewLeaderboard}
-          />
-        )}
+        {activeTab === "leaderboard" &&
+          (leaderboard ?? (
+            <ContestLeaderboardTabPanel
+              slug={slug}
+              canView={canViewLeaderboard}
+            />
+          ))}
       </div>
     </div>
   );

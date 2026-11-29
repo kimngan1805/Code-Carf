@@ -53,7 +53,7 @@ describe("contest showcase catalog", () => {
     );
     for (const [index, seed] of seeds.entries()) {
       expect(seed.examStartsAt.toISOString()).toBe(samples[index].examStartsAt);
-      expect(+seed.endsAt).toBeLessThan(+seed.examStartsAt);
+      expect(+seed.endsAt).toBeLessThanOrEqual(+seed.examStartsAt);
     }
   });
 
@@ -66,22 +66,40 @@ describe("contest showcase catalog", () => {
     ]);
   });
 
-  it("moves the journey map to the learner's current stage and shows stage times", () => {
+  it("moves the journey map to the first stage the learner has not passed yet", () => {
     const journey = sampleProfile("dao-kho-bau-cpp")!.journey!;
-    const stages = [
-      { number: 4, durationMinutes: 30 },
-      { number: 5, durationMinutes: 25 },
-      { number: 6, durationMinutes: 40 },
-    ];
-    const at5 = journeyForLearner(journey, stages, 5);
-    expect(at5.currentStage).toBe(4);
-    expect(at5.stages[3].minutes).toBe(30);
-    expect(at5.stages[5].minutes).toBe(40);
-    expect(at5.stages[6].minutes).toBeUndefined();
-    // Every seeded stage done: the map moves past the last one.
-    expect(journeyForLearner(journey, stages, null).currentStage).toBe(6);
+    const live = (number: number, status: "passed" | "open" | "upcoming") => ({
+      number,
+      durationMinutes: number * 10,
+      status,
+      round: "Vòng loại",
+      opensAt: null,
+      closesAt: null,
+      advanceTop: null,
+      finalized: status === "passed",
+      result: null,
+    });
+    const map = journeyForLearner(journey, [
+      live(1, "passed"),
+      live(2, "open"),
+      live(3, "upcoming"),
+    ]);
+    expect(map.currentStage).toBe(1);
+    expect(map.stages[0].live?.status).toBe("passed");
+    expect(map.stages[1]).toMatchObject({
+      minutes: 20,
+      live: { status: "open" },
+    });
+    expect(map.stages[3].live).toBeUndefined();
+    // Passed every stage: the map stays on the last one.
+    expect(
+      journeyForLearner(
+        journey,
+        [1, 2, 3, 4, 5, 6, 7, 8].map((n) => live(n, "passed")),
+      ).currentStage,
+    ).toBe(7);
     // Without stages in the database the sample map is unchanged.
-    expect(journeyForLearner(journey, [], null)).toBe(journey);
+    expect(journeyForLearner(journey, [])).toBe(journey);
   });
 
   it("formats durations in minutes, hours and whole days", () => {

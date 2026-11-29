@@ -79,20 +79,75 @@ async function currentContest(tx: Prisma.TransactionClient, contestId: string) {
   return contest;
 }
 
+/** Bài nộp được trong phòng thi: bài lập trình, hoặc bài trắc nghiệm (bản nháp lưu câu trả lời). */
 async function assertCodeExercise(
   tx: Prisma.TransactionClient,
   contestId: string,
   exerciseId: string,
+  kinds: ExerciseKind[] = [ExerciseKind.CODE, ExerciseKind.QUIZ],
 ) {
   const link = await tx.contestExercise.findUnique({
     where: { contestId_exerciseId: { contestId, exerciseId } },
     select: { exercise: { select: { kind: true } } },
   });
-  if (!link || link.exercise.kind !== ExerciseKind.CODE)
+  if (!link || !kinds.includes(link.exercise.kind))
     throw new AppError(
       400,
       "INVALID_CONTEST_EXERCISE",
-      "Bài lập trình không thuộc cuộc thi này.",
+      "Bài không thuộc cuộc thi này hoặc không nộp được theo cách này.",
+    );
+}
+
+/**
+ * Cuộc thi theo chặng: khóa chặng chứa bài rồi kiểm tra chặng chưa chốt và thí sinh còn giờ, để
+ * bài nộp hay bản nháp không lọt vào sau khi bảng xếp hạng chặng đã chốt.
+ */
+async function assertStageAccepts(
+  tx: Prisma.TransactionClient,
+  contestId: string,
+  userId: string,
+  exerciseId: string,
+) {
+  const stages = await tx.$queryRaw<
+    {
+      id: string;
+      number: number;
+      exerciseCount: number;
+      closesAt: Date | null;
+      finalizedAt: Date | null;
+    }[]
+  >`SELECT "id", "number", "exerciseCount", "closesAt", "finalizedAt" FROM "ContestStage" WHERE "contestId" = ${contestId} ORDER BY "number" FOR SHARE`;
+  if (stages.length === 0) return;
+  const exercises = await tx.contestExercise.findMany({
+    where: { contestId },
+    orderBy: [{ position: "asc" }, { exerciseId: "asc" }],
+    select: { exerciseId: true },
+  });
+  const position = exercises.findIndex(
+    (item) => item.exerciseId === exerciseId,
+  );
+  let start = 0;
+  const stage = stages.find((item) => {
+    start += item.exerciseCount;
+    return position < start;
+  });
+  const attempt = stage
+    ? await tx.contestStageAttempt.findUnique({
+        where: { stageId_userId: { stageId: stage.id, userId } },
+        select: { deadlineAt: true },
+      })
+    : null;
+  if (
+    !stage ||
+    stage.finalizedAt ||
+    !attempt ||
+    Date.now() >= +attempt.deadlineAt ||
+    (stage.closesAt && Date.now() >= +stage.closesAt)
+  )
+    throw new AppError(
+      403,
+      "STAGE_TIME_UP",
+      "Chặng này đã hết giờ hoặc chưa mở cho bạn. Bài đang mở được tự nộp theo bản lưu cuối.",
     );
 }
 
@@ -104,8 +159,10 @@ export function saveActiveDraft(
   return db.$transaction(async (tx) => {
     const participant = await lockParticipant(tx, contestId, userId);
     const contest = await currentContest(tx, contestId);
-    if (input.exerciseId)
+    if (input.exerciseId) {
       await assertCodeExercise(tx, contestId, input.exerciseId);
+      await assertStageAccepts(tx, contestId, userId, input.exerciseId);
+    }
     // Read time only after acquiring the lock and finishing validation.
     const acceptedAt = new Date();
     assertParticipantCanEnter(contest, participant, +acceptedAt);
@@ -126,20 +183,25 @@ export function saveActiveDraft(
   });
 }
 
-export function createTimedContestSubmission(data: {
-  userId: string;
-  exerciseId: string;
-  contestId: string | null;
-  source: string;
-  language: string;
-}) {
+export function createTimedContestSubmission(
+  data: {
+    userId: string;
+    exerciseId: string;
+    contestId: string | null;
+    source: string | null;
+    language: string | null;
+    quizAnswers?: number[];
+  },
+  kind: ExerciseKind = ExerciseKind.CODE,
+) {
   if (!data.contestId)
     throw new AppError(400, "CONTEST_REQUIRED", "Thiếu cuộc thi.");
   const contestId = data.contestId;
   return db.$transaction(async (tx) => {
     const participant = await lockParticipant(tx, contestId, data.userId);
     const contest = await currentContest(tx, contestId);
-    await assertCodeExercise(tx, contestId, data.exerciseId);
+    await assertCodeExercise(tx, contestId, data.exerciseId, [kind]);
+    await assertStageAccepts(tx, contestId, data.userId, data.exerciseId);
     const acceptedAt = new Date();
     assertParticipantCanEnter(contest, participant, +acceptedAt);
     if (contest.status !== ContestStatus.PUBLISHED)
@@ -183,7 +245,14 @@ export function createTimedContestSubmission(data: {
       // Keep the last manual result recoverable after reload, just like expiry.
       await tx.contestDraft.upsert({
         where: { contestId_userId: { contestId, userId: data.userId } },
-        create: { ...data, contestId, finalSubmissionId: submission.id },
+        create: {
+          userId: data.userId,
+          exerciseId: data.exerciseId,
+          contestId,
+          source: data.source ?? "",
+          language: data.language ?? "cpp",
+          finalSubmissionId: submission.id,
+        },
         update: { finalSubmissionId: submission.id },
       });
     }

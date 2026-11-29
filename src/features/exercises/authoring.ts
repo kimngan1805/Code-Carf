@@ -4,7 +4,11 @@ import { Prisma } from "@prisma/client";
 import { requireRole } from "@/features/auth/service";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { deleteExerciseSchema, parseSaveExercise } from "./authoring-schema";
+import {
+  hasKeys,
+  deleteExerciseSchema,
+  parseSaveExercise,
+} from "./authoring-schema";
 import { exerciseRows } from "./rows";
 
 type Tx = Prisma.TransactionClient;
@@ -50,6 +54,12 @@ export async function saveManagedExercise(body: unknown) {
   if (!parsed.success)
     throw new AppError(400, "INVALID_EXERCISE", parsed.message);
   const input = parsed.data;
+  if (hasKeys(input))
+    throw new AppError(
+      400,
+      "KEYS_NOT_ALLOWED",
+      "Câu điền key chỉ dùng trong đề thi.",
+    );
   const { fields, testCases, questions } = exerciseRows(input);
   for (let attempt = 0; attempt < 3; attempt++) {
     try {

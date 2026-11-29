@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
     throw new Error("NOT_FOUND");
   }),
 }));
+vi.mock("@/features/contests/visibility", () => ({
+  VISIBLE_CONTESTS: null,
+  isContestVisible: () => true,
+}));
 vi.mock("@/lib/db", () => ({
   db: { contest: { findMany: mocks.many, findFirst: mocks.first } },
 }));

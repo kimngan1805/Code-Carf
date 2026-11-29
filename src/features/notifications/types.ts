@@ -3,6 +3,8 @@ export const NOTIFICATION_TYPES = [
   "CONTEST_UPCOMING",
   "SUBMISSION_RESULT",
   "REPORT_RESOLVED",
+  "CONTEST_STAGE_RESULT",
+  "CONTEST_ANNOUNCEMENT",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_TYPES)[number];

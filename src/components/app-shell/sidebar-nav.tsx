@@ -151,6 +151,12 @@ export const adminNavGroups: { title: string; items: NavItem[] }[] = [
         short: "Giảng viên",
         icon: BadgeCheck,
       },
+      {
+        href: "/admin/contests",
+        label: "Tổ chức cuộc thi",
+        short: "Tổ chức",
+        icon: Trophy,
+      },
     ],
   },
   {

@@ -21,6 +21,7 @@ import { useContestEvents } from "./use-contest-events";
 const fetchMock = vi.fn();
 const initial = { violationCount: 0, threshold: 3, flagged: false };
 let documentEvents: EventTarget;
+let windowEvents: EventTarget;
 let cleanup: undefined | (() => void);
 function visible(value: "visible" | "hidden") {
   Object.defineProperty(documentEvents, "visibilityState", {
@@ -40,7 +41,10 @@ beforeEach(() => {
     configurable: true,
   });
   vi.stubGlobal("document", documentEvents);
+  windowEvents = new EventTarget();
   vi.stubGlobal("window", {
+    addEventListener: windowEvents.addEventListener.bind(windowEvents),
+    removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
     setInterval: globalThis.setInterval,
     clearInterval: globalThis.clearInterval,
   });
@@ -107,6 +111,26 @@ describe("workspace event listeners and warnings", () => {
     expect(posts).toHaveLength(1);
     expect(JSON.parse(posts[0][1].body).type).toBe("TAB_SWITCH");
     expect(hooks.states[0]).toMatchObject({ violationCount: 1 });
+  });
+  it("does not count a reload as leaving the tab, but still counts a later switch", async () => {
+    useContestEvents("sample", true, initial);
+    cleanup = hooks.effects[0]();
+    windowEvents.dispatchEvent(new Event("beforeunload"));
+    visible("hidden");
+    expect(hooks.states[1]).toBeNull();
+    visible("visible");
+    await vi.advanceTimersByTimeAsync(1500);
+    visible("hidden");
+    expect(hooks.states[1]).toBe("TAB_SWITCH");
+  });
+  it("needs two failed syncs in a row before warning about the connection", async () => {
+    fetchMock.mockRejectedValue(new Error("slow"));
+    useContestEvents("sample", true, initial);
+    cleanup = hooks.effects[0]();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(hooks.states[2]).toBe(false);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(hooks.states[2]).toBe(true);
   });
   it("captures paste length without blocking paste or leaking contents", async () => {
     useContestEvents("sample", true, initial);

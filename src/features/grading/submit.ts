@@ -26,7 +26,10 @@ import { completeRoomIfDone, type RoomCompletion } from "./room-completion";
 import { recordStreakActivity } from "../progress/activity";
 import { getGradingAdapter } from "./service";
 import { canAccessRoom } from "../rooms/access";
+import { gradeStoredContestQuiz } from "./contest-quiz";
 
+/** Remote graders answer in 1–3 s per test, so a few tests run at a time. */
+const PARALLEL_TESTS = 4;
 export const MAX_SOURCE_LENGTH = 64 * 1024;
 /** At most this many submissions per user in any rolling window (#75). */
 export const SUBMISSION_RATE_LIMIT = 10;
@@ -186,8 +189,14 @@ export async function submitSolution(
 export async function gradePendingSubmission(submissionId: string) {
   const saved = await findStoredSubmission(submissionId);
   if (saved.status !== "PENDING") return;
-  const parsed = submitInputSchema.safeParse(saved);
   const exercise = await findCodeExerciseWithTests(saved.exerciseId);
+  // Bài trắc nghiệm tự nộp khi hết giờ chặng: chấm ngay theo câu trả lời trong bản nháp.
+  if (saved.contestId && exercise?.kind === ExerciseKind.QUIZ) {
+    if (await claimPendingSubmission(submissionId))
+      await gradeStoredContestQuiz(submissionId);
+    return;
+  }
+  const parsed = submitInputSchema.safeParse(saved);
   if (!parsed.success || !exercise || exercise.kind !== ExerciseKind.CODE) {
     if (await claimPendingSubmission(submissionId)) {
       const errorOutcome = {
@@ -259,20 +268,30 @@ async function gradeStoredSolution(
       const adapter = getGradingAdapter();
       const languageId = getJudge0LanguageId(language);
       const tests: TestResult[] = [];
-      let compileError: string | null = null;
-      for (const testCase of exercise.testCases) {
-        // The same source fails to compile for every test; don't rerun it.
-        const result: GradeResult = compileError
-          ? { status: "COMPILE_ERROR", feedback: compileError }
-          : await adapter.grade({
-              source,
-              languageId,
-              input: testCase.input,
-              expected: testCase.expected,
-              timeLimitMs: exercise.timeLimitMs,
-              memoryLimitKb: exercise.memoryLimitKb,
-            });
-        if (result.status === "COMPILE_ERROR") compileError = result.feedback;
+      const run = (testCase: (typeof exercise.testCases)[number]) =>
+        adapter.grade({
+          source,
+          languageId,
+          input: testCase.input,
+          expected: testCase.expected,
+          timeLimitMs: exercise.timeLimitMs,
+          memoryLimitKb: exercise.memoryLimitKb,
+        });
+      const [firstTest, ...otherTests] = exercise.testCases;
+      const first = await run(firstTest);
+      const results: GradeResult[] = [first];
+      // The same source fails to compile for every test; don't rerun it.
+      if (first.status === "COMPILE_ERROR")
+        results.push(...otherTests.map(() => first));
+      else
+        for (let at = 0; at < otherTests.length; at += PARALLEL_TESTS)
+          results.push(
+            ...(await Promise.all(
+              otherTests.slice(at, at + PARALLEL_TESTS).map(run),
+            )),
+          );
+      for (const [index, testCase] of exercise.testCases.entries()) {
+        const result = results[index];
         tests.push({
           testCaseId: testCase.id,
           passed: isPassing(result.status),
