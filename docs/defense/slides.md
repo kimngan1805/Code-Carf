@@ -1,146 +1,146 @@
-# Code Carf — bản chuẩn bị bảo vệ
+# Code Carf — báo cáo bảo vệ theo code hiện tại
 
-Bằng chứng ngày 2026-11-19; commit 105a1656158fc9e1a4164f1dffa76302b91f42f4.
+Bằng chứng ngày 2026-11-30; commit 4859b5c7a7b4a1d93bab2bfcaa53eb6d9ea1bdd6.
 
-**Rubric đã có. Chưa hoàn tất #128: cần hồ sơ thật, điểm tự đánh giá và rà soát nhóm.**
-
----
-
-## 1. Code Carf · Nhóm 02 · QLDA (5) (0:25)
-
-- Pathway 1 theo slide nhóm; giảng viên: TS. Nguyễn Thanh Tuấn.
-- Kim Ngân — PL · Đình Quang — TL · Quỳnh Nhi — Backend.
-- Ngọc Sơn — Frontend · Thanh Phúc — QA & Test.
-- Nguồn: Charter và slide đã cung cấp; cần chốt tên đề tài/học phần song hành.
-
-**Ghi chú người nói:** Họ tên đầy đủ theo Charter: Nguyễn Ánh Kim Ngân, Trần Đình Quang, Nguyễn Nhã Quỳnh Nhi, Hồ Ngọc Sơn, Phan Thanh Phúc. Pathway 1 được ghi trong PDF cũ; Charter còn liệt kê ba lựa chọn. Không đưa MSSV/mật khẩu vào slide nếu không cần.
-
-- Bằng chứng: supplied-evidence.md
-- Bằng chứng: course-requirements.md
+Nội dung sản phẩm được đối chiếu với main và PR đã merge. Các xác nhận hành chính/nghiệm thu được theo dõi riêng trong validation-checklist.md.
 
 ---
 
-## 2. Business Case đã ghi trong Charter (0:35)
+## 1. Code Carf · Kết quả thực hiện của Nhóm 02 (0:20)
 
-- Người học đã phải dùng nhiều công cụ rời rạc; giảng viên khó tổng hợp tiến độ và bài nộp.
-- Nhóm đã phát triển luồng lộ trình → luyện tập → thi trực tuyến trên một nền tảng.
-- Charter đã nêu mục tiêu SMART; số người dùng/lượt nộp thử còn để trống.
+- Nguyễn Ánh Kim Ngân — Project Lead · Trần Đình Quang — Technical Lead.
+- Nguyễn Nhã Quỳnh Nhi — Backend · Hồ Ngọc Sơn — Frontend · Phan Thanh Phúc — QA/Test.
+- Pathway 1 theo hồ sơ nhóm · GVHD: TS. Nguyễn Thanh Tuấn.
 
-**Ghi chú người nói:** Trình bày vấn đề và giải pháp theo Charter/báo cáo, không coi nhận định trong tài liệu là khảo sát khách hàng đã xác nhận. Không tự đặt số người dùng hoặc thời gian tiết kiệm.
-
-- Bằng chứng: supplied-evidence.md
-- Bằng chứng: ../../README.md
-
----
-
-## 3. Kiến trúc và WBS đã lập (0:45)
-
-- Next.js / React / TypeScript → service/repository → Prisma/PostgreSQL.
-- Hồ sơ đã mô tả Render và Supabase DB/Storage; có URL triển khai.
-- WBS đã có 11 nhánh / 36 gói cấp 2, đầu ra, tiêu chí và truy vết issue.
-- Cần chốt baseline và đồng bộ trạng thái với code mới.
-
-**Ghi chú người nói:** WBS không còn thiếu tài liệu: đã đọc file 03. Phân biệt có bản mô tả 100% Rule với đã được stakeholder duyệt. Không khẳng định URL đã được chạy thử thành công từ môi trường thẩm định.
-
-- Bằng chứng: supplied-evidence.md
-- Bằng chứng: ../../prisma/schema.prisma
-
----
-
-## 4. Hybrid và chỉ số thực thi (0:45)
-
-- Báo cáo đã chọn Hybrid: cổng mốc học phần kết hợp thực thi theo sprint.
-- Baseline hồ sơ: 260 SP; Sprint 1: 86 SP, Sprint 2: 174 SP — không phải Velocity.
-- Snapshot GitHub: 61/105 issue đóng; 51 PR merge trong 12–18/11, mọi nhánh đích.
-- PDF cũ có Burndown/99 SP đã đóng tới 15/11; cần đối chiếu dữ liệu board.
-
-**Ghi chú người nói:** Không trộn snapshot 15/11 với cửa sổ GitHub 12–18/11. Các số SP trong hồ sơ là số liệu được cung cấp, chưa xác minh phép tính từ lịch sử Project. PR throughput không thay Velocity.
+**Ghi chú người nói:** Kính thưa thầy và Hội đồng, nhóm 02 xin trình bày kết quả dự án Code Carf theo Pathway 1. Năm thành viên phối hợp ở các vai trò quản lý, kỹ thuật, backend, frontend và kiểm thử. Báo cáo tập trung vào sản phẩm tích hợp và cách cả nhóm tổ chức thực hiện.
 
 - Bằng chứng: supplied-evidence.md
 - Bằng chứng: evidence.json
 
 ---
 
-## 5. Kiểm soát phạm vi — CR-03 (0:45)
+## 2. Vấn đề thực tế và Business Case (0:35)
 
-- Hồ sơ đã ghi áp lực backlog 12 nhóm chức năng và đề xuất ưu tiên F1–F8, F10 một phần.
-- CR-03 đã mô tả cắt F9/F11/F12 và F10-3/F10-4 khỏi scope bàn giao.
-- Cột quyết định/người duyệt/ngày duyệt còn trống; chưa gọi là Approved CR.
-- Code mới đã có F11/F10-3: cần nhóm đối chiếu baseline và phần làm thêm.
+- Việc học lập trình thường tách rời nội dung, bài tập, thi đấu và theo dõi tiến độ.
+- Nhóm xây dựng nền tảng kết nối học viên, giảng viên và quản trị viên.
+- Giá trị hướng tới: liền mạch từ học và luyện tập đến thi đấu, phản hồi và thành tích.
 
-**Ghi chú người nói:** Dùng biến cố quản lý được ghi trong hồ sơ thay vì lấy bug tích hợp làm Approved CR. Nêu rõ quyết định chưa được xác nhận; cần nhóm chốt phạm vi và đối chiếu WBS/backlog/UAT.
+**Ghi chú người nói:** Bài toán nhóm lựa chọn là sự phân tán trong quá trình học lập trình: người học chuyển giữa nhiều công cụ, còn giảng viên phải đối chiếu nội dung và kết quả. Code Carf kết nối các bước này trong cùng hệ thống. Nhóm hướng tới một luồng sử dụng thống nhất; nhóm chưa dùng số liệu tiết kiệm thời gian hay người dùng để khẳng định hiệu quả khi chưa có đo lường.
 
+- Bằng chứng: current-state.md
 - Bằng chứng: supplied-evidence.md
-- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/159
-- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/160
 
 ---
 
-## 6. Chất lượng và bằng chứng kỹ thuật (0:35)
+## 3. Kiến trúc và WBS của nhóm (0:45)
 
-- Bản nền đã đạt 704 test / 87 file local có PostgreSQL.
-- Lint, TypeScript và production build đã qua kiểm tra.
-- Repo đã có CI/PR; main hiện chưa bật Branch Protection.
-- Số test không đại diện cho coverage, UAT hay khả năng chịu tải.
+- Next.js 16 / React 19 / TypeScript → service → repository → Prisma/PostgreSQL.
+- Render và Supabase cho triển khai/lưu trữ; Three.js cho cảnh đua 3D; LiveKit hỗ trợ video theo cấu hình.
+- Hồ sơ WBS đã phân rã 11 nhánh / 36 gói; các phần mở rộng mới được truy vết bằng issue và PR.
 
-**Ghi chú người nói:** Chỉ đúng commit trong evidence.json. Yêu cầu Branch Protection ở mục 4 chưa đạt tại thời điểm đọc GitHub. Merge không tự chứng minh review approval từ người khác.
+**Ghi chú người nói:** Nhóm thống nhất kiến trúc Next.js, React và TypeScript, tách xử lý nghiệp vụ và truy cập dữ liệu qua Prisma với PostgreSQL. Render và Supabase phục vụ triển khai và lưu trữ; các phần mở rộng có Three.js và LiveKit theo cấu hình. WBS ban đầu gồm 11 nhánh và 36 gói công việc, làm cơ sở phân công. Những mở rộng sau đó được theo dõi qua issue và pull request; WBS baseline cần được đối chiếu lại với phạm vi bàn giao cuối.
 
+- Bằng chứng: ../../package.json
+- Bằng chứng: ../../prisma/schema.prisma
+- Bằng chứng: current-state.md
+
+---
+
+## 4. Cách nhóm tổ chức và phối hợp (0:35)
+
+- Kết hợp các mốc hồ sơ của học phần với chu kỳ phát triển và phản hồi theo hướng Hybrid.
+- Phân công qua Issues/Projects; tích hợp thay đổi qua Pull Requests và CI.
+- Phối hợp giao diện, nghiệp vụ, dữ liệu và kiểm thử để bàn giao luồng hoàn chỉnh.
+
+**Ghi chú người nói:** Nhóm sử dụng cách tiếp cận Hybrid: giữ các mốc hồ sơ của học phần và chia nhỏ việc phát triển qua GitHub. Các thành viên phối hợp ở giao diện, nghiệp vụ, dữ liệu và kiểm thử, sau đó tích hợp qua pull request. Vì vậy, kết quả được trình bày theo luồng sản phẩm chung, không quy một module cho riêng một người hoặc dùng số commit cá nhân làm thước đo hoàn thành.
+
+- Bằng chứng: evidence.json
+- Bằng chứng: current-state.md
+- Bằng chứng: https://github.com/users/kimngan1805/projects/2
+
+---
+
+## 5. Chỉ số thực thi của toàn repository (0:40)
+
+- Toàn repository tại 2026-11-30: 80/121 issue đã đóng, gồm cả Epic và hồ sơ.
+- PR Throughput toàn repository: 19 PR đã merge trong cửa sổ 7 ngày của snapshot, gồm mọi nhánh đích.
+- Velocity và Burndown cần lịch sử SP theo sprint; baseline 260 SP là kế hoạch, không phải kết quả thực thi.
+
+**Ghi chú người nói:** Đây là số liệu của toàn bộ repository và tất cả thành viên, không lọc theo tài khoản cá nhân. Tại snapshot ngày 30 tháng 11, có 80 trên 121 issue đóng và 19 pull request được merge trong cửa sổ bảy ngày đã ghi nhận. Các chỉ số thể hiện hoạt động phối hợp, không tương đương phần trăm hoàn thành. Với Velocity và Burndown, nhóm cần đối chiếu lịch sử story point theo sprint; không dùng số PR để thay thế hoặc tự tạo biểu đồ khi thiếu dữ liệu.
+
+- Bằng chứng: evidence.json
+- Bằng chứng: current-state.md
+- Bằng chứng: https://github.com/users/kimngan1805/projects/2
+
+---
+
+## 6. Thách thức tích hợp và kiểm soát phạm vi (0:40)
+
+- Các luồng học, thi, report, thông báo và thành tích cùng thay đổi trên hệ thống dùng chung.
+- Nhóm đã xử lý xung đột Notification và tích hợp phản hồi report trên main.
+- Mở rộng lớp học/đua code được truy vết bằng issue và PR; hồ sơ thay đổi cần khớp phạm vi cuối.
+
+**Ghi chú người nói:** Thách thức nổi bật là tích hợp các phần phát triển đồng thời trên dữ liệu và nghiệp vụ dùng chung. Ví dụ, nhóm đã xử lý xung đột liên quan Notification và kết nối phản hồi report với thông báo. Khi mở rộng sang lớp học và đua code, nhóm theo dõi thay đổi qua issue và PR. Bài học quản trị ở đây là mỗi thay đổi cần được đối chiếu cả mã nguồn, migration, kiểm thử và hồ sơ phạm vi, thay vì chỉ xác nhận từng màn hình riêng lẻ.
+
+- Bằng chứng: current-state.md
+- Bằng chứng: evidence.json
+- Bằng chứng: https://github.com/kimngan1805/Code-Carf/commit/51f5ae4
+
+---
+
+## 7. Kết quả sản phẩm và kiểm thử chung (0:50)
+
+- Luồng học: Path → Room → tài liệu/quiz/code/tự luận → tiến độ, XP và thành tích.
+- Giảng viên có soạn nội dung, kho tài liệu dùng lại, chấm tự luận và quản lý lớp.
+- Thi đấu có giờ server, xếp hạng, Đảo Kho Báu theo chặng và đua code cá nhân/đội.
+- Suite kiểm thử chung: 1125 test đạt, 3 skip / 142 file; lint, typecheck và build đạt.
+
+**Ghi chú người nói:** Kết quả chung là một hệ thống đã nối các luồng của người học và giảng viên. Học viên truy cập lộ trình, học nội dung, làm bài và theo dõi tiến độ; giảng viên soạn tài liệu, chấm tự luận và quản lý lớp. Thi đấu có đồng hồ server, xếp hạng cùng các chế độ mở rộng. Suite kiểm thử của toàn dự án chạy trên bản main đối chiếu có 1.125 test đạt và ba ca skip do thiếu bộ đề riêng. Đây là kết quả chạy bộ test chung trên local, không phải số test của một thành viên hay kết quả UAT; adapter chấm code và video còn phụ thuộc cấu hình môi trường.
+
+- Bằng chứng: current-state.md
+- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/178
+- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/184
+- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/187
+- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/194
 - Bằng chứng: evidence.json
 - Bằng chứng: ../../.github/workflows/ci.yml
+
+---
+
+## 8. UAT và bằng chứng nghiệm thu (0:35)
+
+- Hồ sơ nhóm đã có 12 kịch bản UAT và mẫu sign-off.
+- Luồng cần nghiệm thu: học, mở khóa Room, làm bài, thi tính giờ và thao tác giảng viên.
+- Bản hồ sơ được cung cấp còn trống kết quả/chữ ký; chưa có căn cứ kết luận stakeholder đã chấp nhận.
+
+**Ghi chú người nói:** Về nghiệm thu, nhóm đã chuẩn bị 12 kịch bản UAT và mẫu sign-off. Các luồng quan trọng cần stakeholder xác nhận gồm học, mở khóa, làm bài, thi tính giờ và thao tác giảng viên. Trong bộ hồ sơ đang được đối chiếu, phần kết quả và chữ ký còn trống, nên nhóm chưa trình bày đây là nghiệm thu đã đạt. Kết quả kiểm thử kỹ thuật vừa nêu được ghi nhận riêng; phần UAT cần bổ sung xác nhận thực tế của stakeholder.
+
+- Bằng chứng: rubric.md
+- Bằng chứng: validation-checklist.md
 - Bằng chứng: course-requirements.md
 
 ---
 
-## 7. Stakeholder, UAT và Cổng chân thực (0:35)
+## 9. Ba bài học phối hợp của nhóm (0:35)
 
-- Stakeholder dự kiến: TS. Nguyễn Thanh Tuấn và nhóm sinh viên dùng thử, theo Charter.
-- Hồ sơ đã có UAT-01–12 và URL https://code-carf.onrender.com.
-- Kết quả/commit/ngày nghiệm thu, quyết định và chữ ký vẫn để trống.
-- Chưa kết luận Cổng chân thực đạt; lần kiểm tra HTTPS hiện bị timeout.
+- Thống nhất hợp đồng dữ liệu và quyền truy cập trước khi ghép các module.
+- Kiểm tra luồng hoàn chỉnh sau tích hợp, thay vì chỉ kiểm tra từng màn hình.
+- Cập nhật phạm vi, hồ sơ và dữ liệu demo cùng với thay đổi của sản phẩm.
 
-**Ghi chú người nói:** Tên Signed/Signoff trong file không chứng minh có chữ ký. Tài liệu UAT là kịch bản chưa điền kết quả, không phải xác nhận đã đạt. Timeout từ môi trường trợ lý không chứng minh website ngừng hoạt động. Cần nhóm kiểm chứng URL và lấy xác nhận stakeholder thật.
+**Ghi chú người nói:** Nhóm rút ra ba bài học. Thứ nhất, cần thống nhất hợp đồng dữ liệu và quyền truy cập để các phần phát triển đồng thời ghép được với nhau. Thứ hai, kiểm thử phải đi theo luồng hoàn chỉnh, vì một màn hình chạy được chưa bảo đảm trải nghiệm từ đầu đến cuối. Thứ ba, hồ sơ và dữ liệu demo cần cập nhật cùng sản phẩm, để trạng thái issue, phạm vi báo cáo và kết quả trình diễn không lệch nhau.
 
+- Bằng chứng: current-state.md
 - Bằng chứng: supplied-evidence.md
-- Bằng chứng: rubric.md
 
 ---
 
-## 8. Bài học theo hồ sơ Retro (0:35)
+## 10. Live Demo · Luồng giá trị chung của sản phẩm (0:25)
 
-- Phạm vi đã cần đồng bộ giữa Charter, WBS, backlog và UAT.
-- Ước lượng đã cần tính cả kiểm thử/tích hợp giữa các mô-đun.
-- PR đã hỗ trợ truy vết; vai trò DB và storage đã cần kiểm tra sớm khi deploy.
-- Retro đã có nội dung 4Ls; ngày họp, người tham dự và xác nhận còn trống.
+- Demo 5 phút: học/làm quiz → tiến độ → cuộc thi tính giờ; mở nhanh màn giảng viên đã chuẩn bị.
+- URL: https://code-carf.onrender.com; chuẩn bị local chạy được và video backup thực tế.
+- 6 phút trình bày + 5 phút demo + 5 phút Hội đồng phản biện.
 
-**Ghi chú người nói:** Các bài học lấy từ file 05 và report, chưa tuyên bố cuộc họp đã được xác nhận. Không dùng nội dung tổng hợp để tự tạo biên bản có ngày/người dự giả.
-
-- Bằng chứng: supplied-evidence.md
-- Bằng chứng: https://github.com/kimngan1805/Code-Carf/pull/113
-
----
-
-## 9. Tự đánh giá theo Rubric chính thức (0:35)
-
-- Kế hoạch 30% · Phương pháp luận 20% · Thực thi 30% · Trình bày/demo 20%.
-- Nhóm đã lập bảng bằng chứng và phần thiếu theo từng tiêu chí.
-- Tự đánh giá đề xuất: 5.6/10 trước Cổng chân thực, chưa được nhóm xác nhận.
-- Còn chờ phê duyệt hồ sơ, UAT và diễn tập; không phải điểm Hội đồng.
-
-**Ghi chú người nói:** Đề xuất nội bộ 1.8/3 + 1.2/2 + 1.8/3 + 0.8/2 = 5.6/10 dựa trên mức chuẩn bị; chưa phải điểm nhóm đã chốt hay dự báo Hội đồng. Không áp trọng số lần nữa. Nếu Cổng chân thực được đánh không đạt, trần là 5.0; hiện chưa kết luận Pass/Fail.
-
-- Bằng chứng: rubric.md
-- Bằng chứng: course-requirements.md
-
----
-
-## 10. Live Demo 5 phút · Q&A 5 phút (0:25)
-
-- 6 phút slide đã kết thúc; bắt đầu demo, dừng phút 11 và hỏi đáp tới phút 16.
-- Luồng trọng tâm: Path → Room → bài tập → kết quả; mock không thực thi code thật.
-- URL theo hồ sơ: https://code-carf.onrender.com; local/PDF là dự phòng.
-- Video backup chưa có trong thư mục đã cung cấp.
-
-**Ghi chú người nói:** Theo scope Charter, luồng học/nộp bài là core; tìm kiếm/report là tính năng đã merge nhưng nằm ngoài scope được ghi trong CR-03, chỉ demo phụ nếu nhóm xác nhận. Không dùng phần bổ sung để thay luồng chính.
+**Ghi chú người nói:** Tiếp theo, nhóm xin demo luồng chung của sản phẩm trong năm phút: học viên vào lộ trình, làm quiz, xem tiến độ rồi vào cuộc thi có tính giờ. Nếu còn thời gian, nhóm mở màn giảng viên để thấy hai vai trò cùng làm việc trên một hệ thống. Nhóm sử dụng dữ liệu đã chuẩn bị và phương án dự phòng đã diễn tập, sau đó dành năm phút cho Hội đồng phản biện.
 
 - Bằng chứng: demo.md
-- Bằng chứng: supplied-evidence.md
+- Bằng chứng: current-state.md

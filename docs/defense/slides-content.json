@@ -4,134 +4,144 @@
   "qaSeconds": 300,
   "slides": [
     {
-      "title": "Code Carf · Nhóm 02 · QLDA (5)",
-      "seconds": 25,
+      "title": "Code Carf · Kết quả thực hiện của Nhóm 02",
+      "seconds": 20,
       "points": [
-        "Pathway 1 theo slide nhóm; giảng viên: TS. Nguyễn Thanh Tuấn.",
-        "Kim Ngân — PL · Đình Quang — TL · Quỳnh Nhi — Backend.",
-        "Ngọc Sơn — Frontend · Thanh Phúc — QA & Test.",
-        "Nguồn: Charter và slide đã cung cấp; cần chốt tên đề tài/học phần song hành."
+        "Nguyễn Ánh Kim Ngân — Project Lead · Trần Đình Quang — Technical Lead.",
+        "Nguyễn Nhã Quỳnh Nhi — Backend · Hồ Ngọc Sơn — Frontend · Phan Thanh Phúc — QA/Test.",
+        "Pathway 1 theo hồ sơ nhóm · GVHD: TS. Nguyễn Thanh Tuấn."
       ],
-      "note": "Họ tên đầy đủ theo Charter: Nguyễn Ánh Kim Ngân, Trần Đình Quang, Nguyễn Nhã Quỳnh Nhi, Hồ Ngọc Sơn, Phan Thanh Phúc. Pathway 1 được ghi trong PDF cũ; Charter còn liệt kê ba lựa chọn. Không đưa MSSV/mật khẩu vào slide nếu không cần.",
-      "sources": ["supplied-evidence.md", "course-requirements.md"]
+      "note": "Kính thưa thầy và Hội đồng, nhóm 02 xin trình bày kết quả dự án Code Carf theo Pathway 1. Năm thành viên phối hợp ở các vai trò quản lý, kỹ thuật, backend, frontend và kiểm thử. Báo cáo tập trung vào sản phẩm tích hợp và cách cả nhóm tổ chức thực hiện.",
+      "sources": ["supplied-evidence.md", "evidence.json"],
+      "subtitle": "Nhóm 02 · Quản trị dự án phần mềm (5) · VKU"
     },
     {
-      "title": "Business Case đã ghi trong Charter",
+      "title": "Vấn đề thực tế và Business Case",
       "seconds": 35,
       "points": [
-        "Người học đã phải dùng nhiều công cụ rời rạc; giảng viên khó tổng hợp tiến độ và bài nộp.",
-        "Nhóm đã phát triển luồng lộ trình → luyện tập → thi trực tuyến trên một nền tảng.",
-        "Charter đã nêu mục tiêu SMART; số người dùng/lượt nộp thử còn để trống."
+        "Việc học lập trình thường tách rời nội dung, bài tập, thi đấu và theo dõi tiến độ.",
+        "Nhóm xây dựng nền tảng kết nối học viên, giảng viên và quản trị viên.",
+        "Giá trị hướng tới: liền mạch từ học và luyện tập đến thi đấu, phản hồi và thành tích."
       ],
-      "note": "Trình bày vấn đề và giải pháp theo Charter/báo cáo, không coi nhận định trong tài liệu là khảo sát khách hàng đã xác nhận. Không tự đặt số người dùng hoặc thời gian tiết kiệm.",
-      "sources": ["supplied-evidence.md", "../../README.md"]
+      "note": "Bài toán nhóm lựa chọn là sự phân tán trong quá trình học lập trình: người học chuyển giữa nhiều công cụ, còn giảng viên phải đối chiếu nội dung và kết quả. Code Carf kết nối các bước này trong cùng hệ thống. Nhóm hướng tới một luồng sử dụng thống nhất; nhóm chưa dùng số liệu tiết kiệm thời gian hay người dùng để khẳng định hiệu quả khi chưa có đo lường.",
+      "sources": ["current-state.md", "supplied-evidence.md"]
     },
     {
-      "title": "Kiến trúc và WBS đã lập",
+      "title": "Kiến trúc và WBS của nhóm",
       "seconds": 45,
       "points": [
-        "Next.js / React / TypeScript → service/repository → Prisma/PostgreSQL.",
-        "Hồ sơ đã mô tả Render và Supabase DB/Storage; có URL triển khai.",
-        "WBS đã có 11 nhánh / 36 gói cấp 2, đầu ra, tiêu chí và truy vết issue.",
-        "Cần chốt baseline và đồng bộ trạng thái với code mới."
+        "Next.js 16 / React 19 / TypeScript → service → repository → Prisma/PostgreSQL.",
+        "Render và Supabase cho triển khai/lưu trữ; Three.js cho cảnh đua 3D; LiveKit hỗ trợ video theo cấu hình.",
+        "Hồ sơ WBS đã phân rã 11 nhánh / 36 gói; các phần mở rộng mới được truy vết bằng issue và PR."
       ],
-      "note": "WBS không còn thiếu tài liệu: đã đọc file 03. Phân biệt có bản mô tả 100% Rule với đã được stakeholder duyệt. Không khẳng định URL đã được chạy thử thành công từ môi trường thẩm định.",
-      "sources": ["supplied-evidence.md", "../../prisma/schema.prisma"]
-    },
-    {
-      "title": "Hybrid và chỉ số thực thi",
-      "seconds": 45,
-      "points": [
-        "Báo cáo đã chọn Hybrid: cổng mốc học phần kết hợp thực thi theo sprint.",
-        "Baseline hồ sơ: 260 SP; Sprint 1: 86 SP, Sprint 2: 174 SP — không phải Velocity.",
-        "Snapshot GitHub: {{closedIssues}}/{{totalIssues}} issue đóng; {{mergedWindow}} PR merge trong 12–18/11, mọi nhánh đích.",
-        "PDF cũ có Burndown/99 SP đã đóng tới 15/11; cần đối chiếu dữ liệu board."
-      ],
-      "note": "Không trộn snapshot 15/11 với cửa sổ GitHub 12–18/11. Các số SP trong hồ sơ là số liệu được cung cấp, chưa xác minh phép tính từ lịch sử Project. PR throughput không thay Velocity.",
-      "sources": ["supplied-evidence.md", "evidence.json"]
-    },
-    {
-      "title": "Kiểm soát phạm vi — CR-03",
-      "seconds": 45,
-      "points": [
-        "Hồ sơ đã ghi áp lực backlog 12 nhóm chức năng và đề xuất ưu tiên F1–F8, F10 một phần.",
-        "CR-03 đã mô tả cắt F9/F11/F12 và F10-3/F10-4 khỏi scope bàn giao.",
-        "Cột quyết định/người duyệt/ngày duyệt còn trống; chưa gọi là Approved CR.",
-        "Code mới đã có F11/F10-3: cần nhóm đối chiếu baseline và phần làm thêm."
-      ],
-      "note": "Dùng biến cố quản lý được ghi trong hồ sơ thay vì lấy bug tích hợp làm Approved CR. Nêu rõ quyết định chưa được xác nhận; cần nhóm chốt phạm vi và đối chiếu WBS/backlog/UAT.",
+      "note": "Nhóm thống nhất kiến trúc Next.js, React và TypeScript, tách xử lý nghiệp vụ và truy cập dữ liệu qua Prisma với PostgreSQL. Render và Supabase phục vụ triển khai và lưu trữ; các phần mở rộng có Three.js và LiveKit theo cấu hình. WBS ban đầu gồm 11 nhánh và 36 gói công việc, làm cơ sở phân công. Những mở rộng sau đó được theo dõi qua issue và pull request; WBS baseline cần được đối chiếu lại với phạm vi bàn giao cuối.",
       "sources": [
-        "supplied-evidence.md",
-        "https://github.com/kimngan1805/Code-Carf/pull/159",
-        "https://github.com/kimngan1805/Code-Carf/pull/160"
+        "../../package.json",
+        "../../prisma/schema.prisma",
+        "current-state.md"
       ]
     },
     {
-      "title": "Chất lượng và bằng chứng kỹ thuật",
+      "title": "Cách nhóm tổ chức và phối hợp",
       "seconds": 35,
       "points": [
-        "Bản nền đã đạt {{testsPassed}} test / {{testFilesPassed}} file local có PostgreSQL.",
-        "Lint, TypeScript và production build đã qua kiểm tra.",
-        "Repo đã có CI/PR; main hiện chưa bật Branch Protection.",
-        "Số test không đại diện cho coverage, UAT hay khả năng chịu tải."
+        "Kết hợp các mốc hồ sơ của học phần với chu kỳ phát triển và phản hồi theo hướng Hybrid.",
+        "Phân công qua Issues/Projects; tích hợp thay đổi qua Pull Requests và CI.",
+        "Phối hợp giao diện, nghiệp vụ, dữ liệu và kiểm thử để bàn giao luồng hoàn chỉnh."
       ],
-      "note": "Chỉ đúng commit trong evidence.json. Yêu cầu Branch Protection ở mục 4 chưa đạt tại thời điểm đọc GitHub. Merge không tự chứng minh review approval từ người khác.",
+      "note": "Nhóm sử dụng cách tiếp cận Hybrid: giữ các mốc hồ sơ của học phần và chia nhỏ việc phát triển qua GitHub. Các thành viên phối hợp ở giao diện, nghiệp vụ, dữ liệu và kiểm thử, sau đó tích hợp qua pull request. Vì vậy, kết quả được trình bày theo luồng sản phẩm chung, không quy một module cho riêng một người hoặc dùng số commit cá nhân làm thước đo hoàn thành.",
       "sources": [
         "evidence.json",
-        "../../.github/workflows/ci.yml",
+        "current-state.md",
+        "https://github.com/users/kimngan1805/projects/2"
+      ]
+    },
+    {
+      "title": "Chỉ số thực thi của toàn repository",
+      "seconds": 40,
+      "points": [
+        "Toàn repository tại {{asOfDate}}: {{closedIssues}}/{{totalIssues}} issue đã đóng, gồm cả Epic và hồ sơ.",
+        "PR Throughput toàn repository: {{mergedWindow}} PR đã merge trong cửa sổ 7 ngày của snapshot, gồm mọi nhánh đích.",
+        "Velocity và Burndown cần lịch sử SP theo sprint; baseline 260 SP là kế hoạch, không phải kết quả thực thi."
+      ],
+      "note": "Đây là số liệu của toàn bộ repository và tất cả thành viên, không lọc theo tài khoản cá nhân. Tại snapshot ngày 30 tháng 11, có 80 trên 121 issue đóng và 19 pull request được merge trong cửa sổ bảy ngày đã ghi nhận. Các chỉ số thể hiện hoạt động phối hợp, không tương đương phần trăm hoàn thành. Với Velocity và Burndown, nhóm cần đối chiếu lịch sử story point theo sprint; không dùng số PR để thay thế hoặc tự tạo biểu đồ khi thiếu dữ liệu.",
+      "sources": [
+        "evidence.json",
+        "current-state.md",
+        "https://github.com/users/kimngan1805/projects/2"
+      ]
+    },
+    {
+      "title": "Thách thức tích hợp và kiểm soát phạm vi",
+      "seconds": 40,
+      "points": [
+        "Các luồng học, thi, report, thông báo và thành tích cùng thay đổi trên hệ thống dùng chung.",
+        "Nhóm đã xử lý xung đột Notification và tích hợp phản hồi report trên main.",
+        "Mở rộng lớp học/đua code được truy vết bằng issue và PR; hồ sơ thay đổi cần khớp phạm vi cuối."
+      ],
+      "note": "Thách thức nổi bật là tích hợp các phần phát triển đồng thời trên dữ liệu và nghiệp vụ dùng chung. Ví dụ, nhóm đã xử lý xung đột liên quan Notification và kết nối phản hồi report với thông báo. Khi mở rộng sang lớp học và đua code, nhóm theo dõi thay đổi qua issue và PR. Bài học quản trị ở đây là mỗi thay đổi cần được đối chiếu cả mã nguồn, migration, kiểm thử và hồ sơ phạm vi, thay vì chỉ xác nhận từng màn hình riêng lẻ.",
+      "sources": [
+        "current-state.md",
+        "evidence.json",
+        "https://github.com/kimngan1805/Code-Carf/commit/51f5ae4"
+      ]
+    },
+    {
+      "title": "Kết quả sản phẩm và kiểm thử chung",
+      "seconds": 50,
+      "points": [
+        "Luồng học: Path → Room → tài liệu/quiz/code/tự luận → tiến độ, XP và thành tích.",
+        "Giảng viên có soạn nội dung, kho tài liệu dùng lại, chấm tự luận và quản lý lớp.",
+        "Thi đấu có giờ server, xếp hạng, Đảo Kho Báu theo chặng và đua code cá nhân/đội.",
+        "Suite kiểm thử chung: {{testsPassed}} test đạt, {{testsSkipped}} skip / {{testFilesPassed}} file; lint, typecheck và build đạt."
+      ],
+      "note": "Kết quả chung là một hệ thống đã nối các luồng của người học và giảng viên. Học viên truy cập lộ trình, học nội dung, làm bài và theo dõi tiến độ; giảng viên soạn tài liệu, chấm tự luận và quản lý lớp. Thi đấu có đồng hồ server, xếp hạng cùng các chế độ mở rộng. Suite kiểm thử của toàn dự án chạy trên bản main đối chiếu có 1.125 test đạt và ba ca skip do thiếu bộ đề riêng. Đây là kết quả chạy bộ test chung trên local, không phải số test của một thành viên hay kết quả UAT; adapter chấm code và video còn phụ thuộc cấu hình môi trường.",
+      "sources": [
+        "current-state.md",
+        "https://github.com/kimngan1805/Code-Carf/pull/178",
+        "https://github.com/kimngan1805/Code-Carf/pull/184",
+        "https://github.com/kimngan1805/Code-Carf/pull/187",
+        "https://github.com/kimngan1805/Code-Carf/pull/194",
+        "evidence.json",
+        "../../.github/workflows/ci.yml"
+      ]
+    },
+    {
+      "title": "UAT và bằng chứng nghiệm thu",
+      "seconds": 35,
+      "points": [
+        "Hồ sơ nhóm đã có 12 kịch bản UAT và mẫu sign-off.",
+        "Luồng cần nghiệm thu: học, mở khóa Room, làm bài, thi tính giờ và thao tác giảng viên.",
+        "Bản hồ sơ được cung cấp còn trống kết quả/chữ ký; chưa có căn cứ kết luận stakeholder đã chấp nhận."
+      ],
+      "note": "Về nghiệm thu, nhóm đã chuẩn bị 12 kịch bản UAT và mẫu sign-off. Các luồng quan trọng cần stakeholder xác nhận gồm học, mở khóa, làm bài, thi tính giờ và thao tác giảng viên. Trong bộ hồ sơ đang được đối chiếu, phần kết quả và chữ ký còn trống, nên nhóm chưa trình bày đây là nghiệm thu đã đạt. Kết quả kiểm thử kỹ thuật vừa nêu được ghi nhận riêng; phần UAT cần bổ sung xác nhận thực tế của stakeholder.",
+      "sources": [
+        "rubric.md",
+        "validation-checklist.md",
         "course-requirements.md"
       ]
     },
     {
-      "title": "Stakeholder, UAT và Cổng chân thực",
+      "title": "Ba bài học phối hợp của nhóm",
       "seconds": 35,
       "points": [
-        "Stakeholder dự kiến: TS. Nguyễn Thanh Tuấn và nhóm sinh viên dùng thử, theo Charter.",
-        "Hồ sơ đã có UAT-01–12 và URL https://code-carf.onrender.com.",
-        "Kết quả/commit/ngày nghiệm thu, quyết định và chữ ký vẫn để trống.",
-        "Chưa kết luận Cổng chân thực đạt; lần kiểm tra HTTPS hiện bị timeout."
+        "Thống nhất hợp đồng dữ liệu và quyền truy cập trước khi ghép các module.",
+        "Kiểm tra luồng hoàn chỉnh sau tích hợp, thay vì chỉ kiểm tra từng màn hình.",
+        "Cập nhật phạm vi, hồ sơ và dữ liệu demo cùng với thay đổi của sản phẩm."
       ],
-      "note": "Tên Signed/Signoff trong file không chứng minh có chữ ký. Tài liệu UAT là kịch bản chưa điền kết quả, không phải xác nhận đã đạt. Timeout từ môi trường trợ lý không chứng minh website ngừng hoạt động. Cần nhóm kiểm chứng URL và lấy xác nhận stakeholder thật.",
-      "sources": ["supplied-evidence.md", "rubric.md"]
+      "note": "Nhóm rút ra ba bài học. Thứ nhất, cần thống nhất hợp đồng dữ liệu và quyền truy cập để các phần phát triển đồng thời ghép được với nhau. Thứ hai, kiểm thử phải đi theo luồng hoàn chỉnh, vì một màn hình chạy được chưa bảo đảm trải nghiệm từ đầu đến cuối. Thứ ba, hồ sơ và dữ liệu demo cần cập nhật cùng sản phẩm, để trạng thái issue, phạm vi báo cáo và kết quả trình diễn không lệch nhau.",
+      "sources": ["current-state.md", "supplied-evidence.md"]
     },
     {
-      "title": "Bài học theo hồ sơ Retro",
-      "seconds": 35,
-      "points": [
-        "Phạm vi đã cần đồng bộ giữa Charter, WBS, backlog và UAT.",
-        "Ước lượng đã cần tính cả kiểm thử/tích hợp giữa các mô-đun.",
-        "PR đã hỗ trợ truy vết; vai trò DB và storage đã cần kiểm tra sớm khi deploy.",
-        "Retro đã có nội dung 4Ls; ngày họp, người tham dự và xác nhận còn trống."
-      ],
-      "note": "Các bài học lấy từ file 05 và report, chưa tuyên bố cuộc họp đã được xác nhận. Không dùng nội dung tổng hợp để tự tạo biên bản có ngày/người dự giả.",
-      "sources": [
-        "supplied-evidence.md",
-        "https://github.com/kimngan1805/Code-Carf/pull/113"
-      ]
-    },
-    {
-      "title": "Tự đánh giá theo Rubric chính thức",
-      "seconds": 35,
-      "points": [
-        "Kế hoạch 30% · Phương pháp luận 20% · Thực thi 30% · Trình bày/demo 20%.",
-        "Nhóm đã lập bảng bằng chứng và phần thiếu theo từng tiêu chí.",
-        "Tự đánh giá đề xuất: 5.6/10 trước Cổng chân thực, chưa được nhóm xác nhận.",
-        "Còn chờ phê duyệt hồ sơ, UAT và diễn tập; không phải điểm Hội đồng."
-      ],
-      "note": "Đề xuất nội bộ 1.8/3 + 1.2/2 + 1.8/3 + 0.8/2 = 5.6/10 dựa trên mức chuẩn bị; chưa phải điểm nhóm đã chốt hay dự báo Hội đồng. Không áp trọng số lần nữa. Nếu Cổng chân thực được đánh không đạt, trần là 5.0; hiện chưa kết luận Pass/Fail.",
-      "sources": ["rubric.md", "course-requirements.md"]
-    },
-    {
-      "title": "Live Demo 5 phút · Q&A 5 phút",
+      "title": "Live Demo · Luồng giá trị chung của sản phẩm",
       "seconds": 25,
       "points": [
-        "6 phút slide đã kết thúc; bắt đầu demo, dừng phút 11 và hỏi đáp tới phút 16.",
-        "Luồng trọng tâm: Path → Room → bài tập → kết quả; mock không thực thi code thật.",
-        "URL theo hồ sơ: https://code-carf.onrender.com; local/PDF là dự phòng.",
-        "Video backup chưa có trong thư mục đã cung cấp."
+        "Demo 5 phút: học/làm quiz → tiến độ → cuộc thi tính giờ; mở nhanh màn giảng viên đã chuẩn bị.",
+        "URL: https://code-carf.onrender.com; chuẩn bị local chạy được và video backup thực tế.",
+        "6 phút trình bày + 5 phút demo + 5 phút Hội đồng phản biện."
       ],
-      "note": "Theo scope Charter, luồng học/nộp bài là core; tìm kiếm/report là tính năng đã merge nhưng nằm ngoài scope được ghi trong CR-03, chỉ demo phụ nếu nhóm xác nhận. Không dùng phần bổ sung để thay luồng chính.",
-      "sources": ["demo.md", "supplied-evidence.md"]
+      "note": "Tiếp theo, nhóm xin demo luồng chung của sản phẩm trong năm phút: học viên vào lộ trình, làm quiz, xem tiến độ rồi vào cuộc thi có tính giờ. Nếu còn thời gian, nhóm mở màn giảng viên để thấy hai vai trò cùng làm việc trên một hệ thống. Nhóm sử dụng dữ liệu đã chuẩn bị và phương án dự phòng đã diễn tập, sau đó dành năm phút cho Hội đồng phản biện.",
+      "sources": ["demo.md", "current-state.md"]
     }
   ]
 }

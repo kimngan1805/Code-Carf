@@ -1,92 +1,216 @@
 {
   "issues": {
-    "open": 44,
+    "open": 41,
     "note": "Counts include Epic and planning issues; closed/open is not a percentage of implemented features.",
-    "total": 105,
-    "closed": 61
+    "total": 121,
+    "closed": 80
   },
   "repository": "kimngan1805/Code-Carf",
-  "asOfDate": "2026-11-19",
+  "asOfDate": "2026-11-30",
   "assignedOpen": [
     {
       "number": 128,
-      "url": "https://github.com/kimngan1805/Code-Carf/issues/128",
-      "title": "[Docs] Slide bảo vệ và tự đánh giá theo Rubric"
+      "title": "[Docs] Slide bảo vệ và tự đánh giá theo Rubric",
+      "url": "https://github.com/kimngan1805/Code-Carf/issues/128"
     },
     {
       "number": 49,
-      "url": "https://github.com/kimngan1805/Code-Carf/issues/49",
-      "title": "[EPIC] F11: Báo lỗi đề và thông báo"
+      "title": "[EPIC] F11: Báo lỗi đề và thông báo",
+      "url": "https://github.com/kimngan1805/Code-Carf/issues/49"
     },
     {
       "number": 24,
-      "url": "https://github.com/kimngan1805/Code-Carf/issues/24",
-      "title": "[EPIC] F5: Profile: level, streak, huy hiệu"
+      "title": "[EPIC] F5: Profile: level, streak, huy hiệu",
+      "url": "https://github.com/kimngan1805/Code-Carf/issues/24"
     }
   ],
   "source": "GitHub REST API, authenticated read; git origin/main",
   "mergedPullRequests": [
     {
-      "mergedAt": "2026-11-14T16:51:05Z",
-      "number": 97,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/97",
+      "number": 194,
+      "title": "feat: đua code thành cuộc thi, đăng ký cá nhân hoặc đội",
       "merged": true,
-      "title": "feat(paths): add published catalog, details and enrollment (#11)"
+      "mergedAt": "2026-11-29T16:18:57Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/194"
     },
     {
-      "mergedAt": "2026-11-15T07:19:30Z",
-      "number": 101,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/101",
+      "number": 192,
+      "title": "feat: đua code 3D theo đội trong phòng học",
       "merged": true,
-      "title": "feat(rooms): enforce sequential unlock and teacher path settings (#12)"
+      "mergedAt": "2026-11-29T15:48:21Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/192"
     },
     {
-      "mergedAt": "2026-11-15T08:58:11Z",
-      "number": 114,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/114",
+      "number": 190,
+      "title": "feat: không gian lớp học và phòng học trực tuyến",
       "merged": true,
-      "title": "feat(rooms): complete learner room page and exercise states (#13)"
+      "mergedAt": "2026-11-29T08:57:05Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/190"
     },
     {
-      "mergedAt": "2026-11-15T14:48:01Z",
-      "number": 137,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/137",
+      "number": 187,
+      "title": "feat: Đảo Kho Báu C++ thi đấu loại, cảnh 3D và câu điền key",
       "merged": true,
-      "title": "feat(auth): add forgot password and single-use reset flow (#68)"
+      "mergedAt": "2026-11-29T07:15:23Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/187"
     },
     {
-      "mergedAt": "2026-11-16T13:01:54Z",
-      "number": 152,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/152",
+      "number": 185,
+      "title": "Feat/student contest showcase",
       "merged": true,
-      "title": "feat: add student exercise error reports"
+      "mergedAt": "2026-11-28T17:37:02Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/185"
     },
     {
-      "mergedAt": "2026-11-18T13:28:06Z",
-      "number": 159,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/159",
+      "number": 184,
+      "title": "feat: giảng viên chấm bài tự luận, xóa và sắp xếp bài học",
       "merged": true,
-      "title": "fix(search): restore learner header search on current main (#69)"
+      "mergedAt": "2026-11-28T17:29:22Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/184"
     },
     {
-      "mergedAt": "2026-11-18T08:40:41Z",
+      "number": 182,
+      "title": "fix: học viên không còn bị kẹt trong lộ trình (đã học xong, tự luận, thứ tự bài tập)",
+      "merged": true,
+      "mergedAt": "2026-11-28T17:16:33Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/182"
+    },
+    {
+      "number": 180,
+      "title": "feat(library): kho tài liệu cho giảng viên (bài tập, bài giảng, dùng lại trong bài học)",
+      "merged": true,
+      "mergedAt": "2026-11-28T15:10:34Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/180"
+    },
+    {
+      "number": 178,
+      "title": "feat: lộ trình đầy đủ nội dung (trắc nghiệm, seed C++/Python/CTDL, soạn bài học)",
+      "merged": true,
+      "mergedAt": "2026-11-28T14:12:43Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/178"
+    },
+    {
+      "number": 175,
+      "title": "feat(rooms): giảng viên đính kèm file bài giảng (PDF, PPTX, DOCX) vào bài học",
+      "merged": true,
+      "mergedAt": "2026-11-28T14:00:04Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/175"
+    },
+    {
+      "number": 171,
+      "title": "feat(rankings): public leaderboards per contest format",
+      "merged": true,
+      "mergedAt": "2026-11-24T10:18:07Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/171"
+    },
+    {
+      "number": 169,
+      "title": "Feat/168 contest showcase framework",
+      "merged": true,
+      "mergedAt": "2026-11-24T08:37:38Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/169"
+    },
+    {
+      "number": 167,
+      "title": "Feat/166 public path catalog",
+      "merged": true,
+      "mergedAt": "2026-11-24T07:54:36Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/167"
+    },
+    {
+      "number": 165,
+      "title": "feat(paths): complete CRUD Path with soft delete and pagination (#6)",
+      "merged": true,
+      "mergedAt": "2026-11-22T14:28:45Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/165"
+    },
+    {
+      "number": 164,
+      "title": "feat(reports): add teacher handling and learner resolution notifications (#47)",
+      "merged": true,
+      "mergedAt": "2026-11-23T03:46:08Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/164"
+    },
+    {
+      "number": 162,
+      "title": "feat(badges): implement weekly top badge awarding #23",
+      "merged": true,
+      "mergedAt": "2026-11-25T05:54:23Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/162"
+    },
+    {
+      "number": 161,
+      "title": "docs: prepare defense slides, evidence and demo plan (#128)",
+      "merged": true,
+      "mergedAt": "2026-11-23T02:43:38Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/161"
+    },
+    {
       "number": 160,
-      "url": "https://github.com/kimngan1805/Code-Carf/pull/160",
+      "title": "feat(proctoring): add teacher violation dashboard",
       "merged": true,
-      "title": "feat(proctoring): add teacher violation dashboard"
+      "mergedAt": "2026-11-18T08:40:41Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/160"
+    },
+    {
+      "number": 159,
+      "title": "fix(search): restore learner header search on current main (#69)",
+      "merged": true,
+      "mergedAt": "2026-11-18T13:28:06Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/159"
+    },
+    {
+      "number": 152,
+      "title": "feat: add student exercise error reports",
+      "merged": true,
+      "mergedAt": "2026-11-16T13:01:54Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/152"
+    },
+    {
+      "number": 137,
+      "title": "feat(auth): add forgot password and single-use reset flow (#68)",
+      "merged": true,
+      "mergedAt": "2026-11-15T14:48:01Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/137"
+    },
+    {
+      "number": 114,
+      "title": "feat(rooms): complete learner room page and exercise states (#13)",
+      "merged": true,
+      "mergedAt": "2026-11-15T08:58:11Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/114"
+    },
+    {
+      "number": 101,
+      "title": "feat(rooms): enforce sequential unlock and teacher path settings (#12)",
+      "merged": true,
+      "mergedAt": "2026-11-15T07:19:30Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/101"
+    },
+    {
+      "number": 97,
+      "title": "feat(paths): add published catalog, details and enrollment (#11)",
+      "merged": true,
+      "mergedAt": "2026-11-14T16:51:05Z",
+      "url": "https://github.com/kimngan1805/Code-Carf/pull/97"
     }
   ],
-  "rubricStatus": "Official weights and project documents supplied; provisional self-assessment proposed for team review, not an approved or council score.",
-  "baseCommit": "105a1656158fc9e1a4164f1dffa76302b91f42f4",
+  "rubricStatus": "Official weights retained; product implementation updated to current main; old preparer estimate 5.6 withdrawn, team score not invented.",
+  "baseCommit": "4859b5c7a7b4a1d93bab2bfcaa53eb6d9ea1bdd6",
   "checks": {
-    "baseCommit": "105a1656158fc9e1a4164f1dffa76302b91f42f4",
-    "testsPassed": 704,
-    "testFilesPassed": 87,
-    "database": "PostgreSQL 16, local Docker, migrations current",
+    "baseCommit": "4859b5c7a7b4a1d93bab2bfcaa53eb6d9ea1bdd6",
+    "asOfDate": "2026-11-30",
+    "testsPassed": 1125,
+    "testsSkipped": 3,
+    "testsTotal": 1128,
+    "testFilesPassed": 142,
+    "database": "PostgreSQL 16 local Docker",
+    "migrationsApplied": 36,
     "lint": "passed",
     "build": "passed",
     "typecheck": "passed",
-    "scope": "Local checks; not UAT, coverage or a production availability claim"
+    "scope": "Local suite with database; skips reported explicitly. Not stakeholder UAT or coverage.",
+    "testSkipReason": "Three Treasure Island tests require private question content absent from this checkout."
   },
   "officialRequirements": {
     "sourceFile": "Project-Guidelines.md",
@@ -99,17 +223,15 @@
     "weights": [30, 20, 30, 20]
   },
   "governanceAudit": {
-    "windowEndExclusive": "2026-11-19T00:00:00.0000000+07:00",
-    "interpretation": "Actual PR merges in a fixed seven-day window; not story-point velocity or quality.",
-    "windowStart": "2026-11-12T00:00:00.0000000+07:00",
+    "mainProtected": false,
+    "mergedPullRequestsInWindow": 19,
+    "windowStart": "2026-11-22T18:00:00.0929083+00:00",
+    "windowEndExclusive": "2026-11-29T18:00:00.0929083+00:00",
     "mergedPullRequestNumbers": [
-      160, 159, 157, 156, 155, 154, 152, 151, 150, 148, 146, 145, 144, 142, 140,
-      137, 136, 135, 134, 120, 118, 117, 116, 115, 114, 113, 111, 110, 103, 102,
-      101, 100, 99, 98, 97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 86, 84, 56,
-      55, 54, 53
+      194, 192, 190, 187, 185, 184, 182, 180, 178, 177, 175, 172, 171, 169, 167,
+      164, 162, 161, 158
     ],
-    "mergedPullRequestsInWindow": 51,
-    "mainProtected": false
+    "interpretation": "All repository target branches; seven days preceding capturedAtUtc; not Story Point velocity."
   },
   "suppliedDocuments": [
     {
@@ -172,10 +294,169 @@
     }
   },
   "selfAssessment": {
-    "status": "provisional proposal by document preparer; team review required",
-    "weightedPoints": [1.8, 1.2, 1.8, 0.8],
+    "status": "evidence-based mapping; team fills score",
     "maximumPoints": [3, 2, 3, 2],
-    "totalBeforeGate": 5.6,
-    "authenticityGate": "not confirmed; cap at 5.0 only if assessed Fail"
+    "authenticityGate": "Separate stakeholder/governance evidence; not inferred from feature count."
+  },
+  "previousSnapshot": {
+    "asOfDate": "2026-11-19",
+    "baseCommit": "105a1656158fc9e1a4164f1dffa76302b91f42f4",
+    "issues": {
+      "open": 41,
+      "note": "Counts include Epic and planning issues; closed/open is not a percentage of implemented features.",
+      "total": 121,
+      "closed": 80
+    },
+    "checks": {
+      "baseCommit": "105a1656158fc9e1a4164f1dffa76302b91f42f4",
+      "testsPassed": 704,
+      "testFilesPassed": 87,
+      "database": "PostgreSQL 16, local Docker, migrations current",
+      "lint": "passed",
+      "build": "passed",
+      "typecheck": "passed",
+      "scope": "Local checks; not UAT, coverage or a production availability claim"
+    },
+    "governanceAudit": {
+      "windowEndExclusive": "2026-11-19T00:00:00.0000000+07:00",
+      "interpretation": "Actual PR merges in a fixed seven-day window; not story-point velocity or quality.",
+      "windowStart": "2026-11-12T00:00:00.0000000+07:00",
+      "mergedPullRequestNumbers": [
+        160, 159, 157, 156, 155, 154, 152, 151, 150, 148, 146, 145, 144, 142,
+        140, 137, 136, 135, 134, 120, 118, 117, 116, 115, 114, 113, 111, 110,
+        103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87,
+        86, 84, 56, 55, 54, 53
+      ],
+      "mergedPullRequestsInWindow": 51,
+      "mainProtected": false
+    }
+  },
+  "capturedAtUtc": "2026-11-29T18:00:00.0929083+00:00",
+  "featureIssueStates": [
+    {
+      "number": 193,
+      "title": "Đua code thành cuộc thi: đăng ký cá nhân hoặc đội, đua lúc nào cũng được",
+      "state": "closed"
+    },
+    {
+      "number": 191,
+      "title": "Đua code 3D trong phòng học",
+      "state": "closed"
+    },
+    {
+      "number": 189,
+      "title": "Không gian lớp học: giảng viên mở lớp theo lộ trình",
+      "state": "closed"
+    },
+    {
+      "number": 186,
+      "title": "Đảo Kho Báu C++: thi đấu loại theo chặng, admin đặt top N đi tiếp",
+      "state": "closed"
+    },
+    {
+      "number": 183,
+      "title": "Giảng viên: chấm bài tự luận, xóa và sắp xếp bài học",
+      "state": "closed"
+    },
+    {
+      "number": 181,
+      "title": "Học viên bị kẹt trong lộ trình: bài chỉ có nội dung, bài tự luận chờ chấm, thứ tự bài tập",
+      "state": "closed"
+    },
+    {
+      "number": 179,
+      "title": "Kho tài liệu của giảng viên: bài tập và file bài giảng dùng lại giữa các bài học",
+      "state": "closed"
+    },
+    {
+      "number": 176,
+      "title": "Lộ trình đầy đủ nội dung: trắc nghiệm, seed C++/Python/CTDL, soạn bài học dễ dùng",
+      "state": "closed"
+    },
+    {
+      "number": 174,
+      "title": "Giảng viên đính kèm file bài giảng (PDF, PPTX, DOCX) vào bài học",
+      "state": "closed"
+    },
+    {
+      "number": 170,
+      "title": "Bảng xếp hạng công khai theo hình thức thi đấu",
+      "state": "closed"
+    },
+    {
+      "number": 168,
+      "title": "Trang thi đấu: hình thức thi đấu, đấu trường riêng và bản đồ hành trình",
+      "state": "closed"
+    },
+    {
+      "number": 166,
+      "title": "Trang công khai Khám phá lộ trình và trang chi tiết lộ trình",
+      "state": "closed"
+    },
+    {
+      "number": 128,
+      "title": "[Docs] Slide bảo vệ và tự đánh giá theo Rubric",
+      "state": "open"
+    },
+    {
+      "number": 69,
+      "title": "[F11-4] Tìm kiếm lộ trình, bài học, cuộc thi ở thanh header",
+      "state": "closed"
+    },
+    {
+      "number": 68,
+      "title": "[F1-5] Quên mật khẩu và đặt lại mật khẩu",
+      "state": "closed"
+    },
+    {
+      "number": 49,
+      "title": "[EPIC] F11: Báo lỗi đề và thông báo",
+      "state": "open"
+    },
+    {
+      "number": 48,
+      "title": "[F11-3] Thông báo trong app",
+      "state": "closed"
+    },
+    {
+      "number": 47,
+      "title": "[F11-2] Teacher xử lý report",
+      "state": "closed"
+    },
+    {
+      "number": 46,
+      "title": "[F11-1] Nút báo lỗi đề cho Student",
+      "state": "closed"
+    },
+    {
+      "number": 24,
+      "title": "[EPIC] F5: Profile: level, streak, huy hiệu",
+      "state": "open"
+    },
+    {
+      "number": 23,
+      "title": "[F5-3] Huy hiệu và trang cá nhân",
+      "state": "closed"
+    },
+    {
+      "number": 9,
+      "title": "[F2-4] Xem trước Room như học viên",
+      "state": "closed"
+    }
+  ],
+  "localEnvironment": {
+    "node": "v22.23.5",
+    "os": "win32",
+    "graderAdapter": "mock",
+    "livekitConfigured": false,
+    "scope": "Local environment only; does not assert production configuration."
+  },
+  "dependencyInstallAudit": {
+    "source": "npm ci output",
+    "total": 14,
+    "moderate": 8,
+    "high": 4,
+    "critical": 2,
+    "note": "Registry advisory counts at install time; no dependency upgrade performed as part of docs refresh."
   }
 }

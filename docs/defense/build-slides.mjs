@@ -10,10 +10,13 @@ const content = JSON.parse(
   readFileSync(path.join(folder, "slides-content.json"), "utf8"),
 );
 const values = {
+  asOfDate: evidence.asOfDate,
+  shortCommit: evidence.baseCommit.slice(0, 7),
   closedIssues: evidence.issues.closed,
   totalIssues: evidence.issues.total,
   mergedWindow: evidence.governanceAudit.mergedPullRequestsInWindow,
   testsPassed: evidence.checks.testsPassed,
+  testsSkipped: evidence.checks.testsSkipped ?? 0,
   testFilesPassed: evidence.checks.testFilesPassed,
 };
 const interpolate = (value) =>
@@ -24,6 +27,7 @@ const interpolate = (value) =>
 const slides = content.slides.map((slide) => ({
   ...slide,
   points: slide.points.map(interpolate),
+  note: interpolate(slide.note),
 }));
 if (
   slides.length !== 10 ||
@@ -47,11 +51,11 @@ const timing = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const markdown =
   [
-    "# Code Carf — bản chuẩn bị bảo vệ",
+    "# Code Carf — báo cáo bảo vệ theo code hiện tại",
     "",
     `Bằng chứng ngày ${evidence.asOfDate}; commit ${evidence.baseCommit}.`,
     "",
-    "**Rubric đã có. Chưa hoàn tất #128: cần hồ sơ thật, điểm tự đánh giá và rà soát nhóm.**",
+    "Nội dung sản phẩm được đối chiếu với main và PR đã merge. Các xác nhận hành chính/nghiệm thu được theo dõi riêng trong validation-checklist.md.",
     ...slides.flatMap((slide, index) => [
       "",
       "---",
@@ -72,7 +76,7 @@ const sections = slides
       slide,
       index,
     ) => `<section class="slide" data-slide="${index}" ${index ? "hidden" : ""}>
-<header>CODE CARF <span>BẢN CHUẨN BỊ · ${escape(evidence.asOfDate)}</span></header>
+<header>CODE CARF <span>SNAPSHOT · ${escape(evidence.asOfDate)}</span></header>
 <div class="content"><p class="eyebrow">${String(index + 1).padStart(2, "0")} / 10 · ${timing(slide.seconds)}</p><h1>${escape(slide.title)}</h1>${slide.subtitle ? `<p class="subtitle">${escape(slide.subtitle)}</p>` : ""}<ul>${slide.points.map((point) => `<li>${escape(point)}</li>`).join("")}</ul></div>
 <footer><span>6 phút slide + 5 phút demo + 5 phút Q&A</span><span>${index + 1} / 10</span></footer>
 <aside class="notes" hidden>${escape(slide.note)}<br>${slide.sources.map((source) => `<a href="${escape(source)}">${escape(source)}</a>`).join("<br>")}</aside></section>`,
